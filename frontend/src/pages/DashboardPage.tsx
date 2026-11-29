@@ -1,0 +1,456 @@
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  BookHeart,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Plus,
+  Users,
+} from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Button, Card, EmptyState, Skeleton, StatusBadge, statusToTone } from "@/components/ui/primitives";
+import { useI18n } from "@/context/I18nContext";
+import { useSync } from "@/context/SyncContext";
+import { apiRequest } from "@/services/api";
+import { cacheMeta, getCachedMeta } from "@/services/offlineDb";
+
+interface DashboardResponse {
+  kpis: {
+    total_registered_children: number;
+    children_monitored_this_month: number;
+    children_requiring_followup: number;
+    growth_assessments_completed: number;
+    nutrition_assessments_completed: number;
+    pending_assessments: number;
+    follow_ups_due: number;
+  };
+  charts: {
+    monthly_growth_activity: Array<{ month: string; measurements: number; flagged: number }>;
+    nutrition_risk_distribution: Array<{ name: string; value: number; key: string }>;
+    age_group_distribution: Array<{ age_group: string; children: number }>;
+    assessment_completion_rate: Array<{ module: string; completed: number; pending: number; rate: number }>;
+    followup_status: Array<{ status: string; count: number }>;
+    centre_overview: Array<{ centre: string; registered: number; monitored_month: number; attention: number }>;
+  };
+  children_needing_attention: Array<{
+    child_id: number;
+    child_uid: string;
+    child_name: string;
+    centre: string;
+    flagged_assessment: string;
+    reason: string;
+    priority: string;
+    recommended_next_action: string;
+  }>;
+  recent_activity: Array<{
+    id: number;
+    child_id: number | null;
+    action: string;
+    entity_type: string;
+    actor_name: string;
+    details: Record<string, unknown>;
+    created_at: string;
+  }>;
+}
+
+const RISK_COLORS: Record<string, string> = {
+  low: "#10B981",
+  moderate: "#D97706",
+  high: "#E11D48",
+  pending: "#94A3B8",
+};
+
+export function DashboardPage() {
+  const { t } = useI18n();
+  const { isOnline } = useSync();
+  const navigate = useNavigate();
+
+  const [data, setData] = useState<DashboardResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        if (isOnline) {
+          const res = await apiRequest<DashboardResponse>("/analytics/dashboard");
+          if (active) {
+            setData(res);
+            await cacheMeta("dashboard", res);
+          }
+        } else {
+          const cached = await getCachedMeta<DashboardResponse>("dashboard");
+          if (active && cached) setData(cached);
+        }
+      } catch {
+        const cached = await getCachedMeta<DashboardResponse>("dashboard");
+        if (active && cached) setData(cached);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
+  }, [isOnline]);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-14 w-full" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <Skeleton key={i} className="h-28" />
+          ))}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Skeleton className="h-72" />
+          <Skeleton className="h-72" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <EmptyState
+        icon={<Activity className="h-6 w-6" />}
+        title="Dashboard unavailable offline"
+        description="Connect to the server at least once to cache analytics locally."
+      />
+    );
+  }
+
+  const { kpis, charts } = data;
+  const kpiCards = [
+    {
+      label: t("dash.totalChildren"),
+      value: kpis.total_registered_children,
+      sub: "Active digital health records",
+      icon: Users,
+      tone: "text-[#0D9488] bg-teal-50",
+    },
+    {
+      label: t("dash.monitoredMonth"),
+      value: kpis.children_monitored_this_month,
+      sub: `${kpis.total_registered_children ? Math.round((kpis.children_monitored_this_month / kpis.total_registered_children) * 100) : 0}% monthly coverage`,
+      icon: Activity,
+      tone: "text-[#0284C7] bg-sky-50",
+    },
+    {
+      label: t("dash.requiringFollowup"),
+      value: kpis.children_requiring_followup,
+      sub: "Open screening flags or tasks",
+      icon: AlertTriangle,
+      tone: "text-[#E11D48] bg-rose-50",
+    },
+    {
+      label: t("dash.growthDone"),
+      value: kpis.growth_assessments_completed,
+      sub: "WHO LMS evaluations logged",
+      icon: CheckCircle2,
+      tone: "text-[#10B981] bg-emerald-50",
+    },
+    {
+      label: t("dash.nutritionDone"),
+      value: kpis.nutrition_assessments_completed,
+      sub: "Explainable diet & risk reviews",
+      icon: BookHeart,
+      tone: "text-[#0D9488] bg-teal-50",
+    },
+    {
+      label: t("dash.pendingAssess"),
+      value: kpis.pending_assessments,
+      sub: "Missing growth or nutrition check",
+      icon: Clock,
+      tone: "text-[#D97706] bg-amber-50",
+    },
+    {
+      label: t("dash.followupsDue"),
+      value: kpis.follow_ups_due,
+      sub: "Due within 7 days or overdue",
+      icon: CalendarClock,
+      tone: "text-[#E11D48] bg-rose-50",
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Header & Primary Actions */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#0F2942]">{t("dash.title")}</h1>
+          <p className="mt-0.5 text-sm text-slate-600">{t("dash.subtitle")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => navigate("/app/growth")}>
+            <Activity className="h-4 w-4 text-[#0D9488]" />
+            {t("btn.recordGrowth")}
+          </Button>
+          <Button size="sm" onClick={() => navigate("/app/children?register=1")}>
+            <Plus className="h-4 w-4" />
+            {t("btn.registerChild")}
+          </Button>
+        </div>
+      </div>
+
+      {/* 7 Real DB-Calculated Statistic Cards */}
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {kpiCards.map((c) => {
+          const Icon = c.icon;
+          return (
+            <Card key={c.label} className="p-4 transition hover:border-slate-300">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-medium text-slate-500">{c.label}</p>
+                  <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-[#0F2942]">{c.value}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{c.sub}</p>
+                </div>
+                <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${c.tone}`}>
+                  <Icon className="h-5 w-5" />
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Priority Attention Section */}
+      <Card className="overflow-hidden border-rose-200/80">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 bg-rose-50/50 px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-[#E11D48]" />
+            <div>
+              <h2 className="text-base font-bold text-[#0F2942]">{t("dash.attentionTitle")}</h2>
+              <p className="text-xs text-slate-600">
+                Prioritized from verified WHO growth, nutrition rules, and hemoglobin screening thresholds.
+              </p>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => navigate("/app/alerts")}>
+            Manage All Alerts
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-4 py-3">Child</th>
+                <th className="px-4 py-3">Centre</th>
+                <th className="px-4 py-3">Flagged Assessment</th>
+                <th className="px-4 py-3">Reason for Flag</th>
+                <th className="px-4 py-3">Priority</th>
+                <th className="px-4 py-3">Recommended Next Action</th>
+                <th className="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {data.children_needing_attention.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                    No open screening flags requiring immediate attention.
+                  </td>
+                </tr>
+              ) : (
+                data.children_needing_attention.map((row) => (
+                  <tr key={`${row.child_id}-${row.flagged_assessment}`} className="hover:bg-slate-50/80">
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-[#0F2942]">{row.child_name}</div>
+                      <div className="font-mono text-[11px] text-slate-500">{row.child_uid}</div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">{row.centre}</td>
+                    <td className="px-4 py-3 font-medium text-[#0F2942]">{row.flagged_assessment}</td>
+                    <td className="max-w-xs px-4 py-3 text-slate-600">{row.reason}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge tone={statusToTone(row.priority)}>{row.priority.toUpperCase()}</StatusBadge>
+                    </td>
+                    <td className="max-w-xs px-4 py-3 text-slate-600">{row.recommended_next_action}</td>
+                    <td className="px-4 py-3 text-right">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => navigate(`/app/children/${row.child_id}`)}
+                      >
+                        {t("dash.openProfile")}
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* 6 Interactive Charts Grid */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* 1. Monthly Growth Monitoring Activity */}
+        <Card className="p-5">
+          <h3 className="text-sm font-bold text-[#0F2942]">1. Monthly Growth Monitoring Activity</h3>
+          <p className="mb-3 text-xs text-slate-500">Measurements logged vs flagged indicators (6-month trend)</p>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={charts.monthly_growth_activity}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Legend />
+                <Area type="monotone" dataKey="measurements" name="Total Measurements" stroke="#0D9488" fill="#CCFBF1" strokeWidth={2} />
+                <Area type="monotone" dataKey="flagged" name="Flagged Cases" stroke="#E11D48" fill="#FFE4E6" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* 2. Nutrition Risk Distribution */}
+        <Card className="p-5">
+          <h3 className="text-sm font-bold text-[#0F2942]">2. Nutrition Risk Distribution</h3>
+          <p className="mb-3 text-xs text-slate-500">Latest explainable nutrition risk classification per child</p>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={charts.nutrition_risk_distribution}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={52}
+                  outerRadius={82}
+                  paddingAngle={3}
+                >
+                  {charts.nutrition_risk_distribution.map((entry) => (
+                    <Cell key={entry.key} fill={RISK_COLORS[entry.key] || "#94A3B8"} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* 3. Age Group Distribution */}
+        <Card className="p-5">
+          <h3 className="text-sm font-bold text-[#0F2942]">3. Age Group Distribution</h3>
+          <p className="mb-3 text-xs text-slate-500">Enrolled Anganwadi (0–5 yrs) and School (5–18 yrs) cohorts</p>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={charts.age_group_distribution}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="age_group" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="children" name="Registered Children" fill="#0284C7" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* 4. Assessment Completion Rate */}
+        <Card className="p-5">
+          <h3 className="text-sm font-bold text-[#0F2942]">4. Assessment Completion Rate (%)</h3>
+          <p className="mb-3 text-xs text-slate-500">Module coverage across authorized children</p>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={charts.assessment_completion_rate} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 11 }} />
+                <YAxis dataKey="module" type="category" width={75} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="rate" name="Completion %" fill="#0D9488" radius={[0, 6, 6, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* 5. Follow-up Status */}
+        <Card className="p-5">
+          <h3 className="text-sm font-bold text-[#0F2942]">5. Follow-up Status Breakdown</h3>
+          <p className="mb-3 text-xs text-slate-500">Active, pending, referred, and completed care tasks</p>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={charts.followup_status}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="status" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="count" name="Follow-ups" fill="#D97706" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* 6. Centre-wise Monitoring Overview */}
+        <Card className="p-5">
+          <h3 className="text-sm font-bold text-[#0F2942]">6. Centre-wise Monitoring Overview</h3>
+          <p className="mb-3 text-xs text-slate-500">Registered vs monitored this month vs needing attention</p>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={charts.centre_overview}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="centre" tick={{ fontSize: 10 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="registered" name="Registered" fill="#0F2942" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="monitored_month" name="Monitored (Month)" fill="#10B981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="attention" name="Attention" fill="#E11D48" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      {/* Recent Activity Feed */}
+      <Card className="p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <ClipboardCheck className="h-5 w-5 text-[#0D9488]" />
+          <h3 className="text-sm font-bold text-[#0F2942]">{t("dash.recentActivity")}</h3>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {data.recent_activity.map((act) => (
+            <div
+              key={act.id}
+              onClick={() => act.child_id && navigate(`/app/children/${act.child_id}`)}
+              className={`rounded-xl border border-slate-200 p-3 text-xs ${
+                act.child_id ? "cursor-pointer hover:border-[#0D9488]/50 hover:bg-slate-50" : ""
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-[#0F2942]">{act.action.replace(/_/g, " ")}</span>
+                <span className="text-[10px] text-slate-400">
+                  {new Date(act.created_at).toLocaleDateString()}
+                </span>
+              </div>
+              <p className="mt-1 text-slate-600">By {act.actor_name}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}

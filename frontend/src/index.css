@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #F8FAFC;
+    color: #0F2942;
+    font-family: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari", "Noto Sans Oriya", system-ui, sans-serif;
+  }
+
+  h1, h2, h3, h4 {
+    color: #0F2942;
+    letter-spacing: -0.015em;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  aside, header, nav {
+    display: none !important;
+  }
+}

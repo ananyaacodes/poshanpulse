@@ -971,9 +971,32 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     return { status: "ok" } as T;
   }
 
-  // Centres
+  if (pathname === "/auth/users" && method === "GET") {
+    return { users: Object.values(DEMO_USERS) } as T;
+  }
+
+  // Centres & Workers
   if (pathname === "/centres" && method === "GET") {
-    return { items: DEMO_CENTRES } as T;
+    return { centres: DEMO_CENTRES } as T;
+  }
+  if (pathname === "/workers" && method === "GET") {
+    return {
+      workers: Object.values(DEMO_USERS).map((u) => ({
+        id: u.id,
+        full_name: u.full_name,
+        role_display_name: u.role_display_name,
+        centre_name: u.centre_name || "All Centres",
+      })),
+    } as T;
+  }
+
+  if (pathname === "/children/check-duplicate" && method === "GET") {
+    const name = (params.get("full_name") || "").trim().toLowerCase();
+    const dob = params.get("date_of_birth") || "";
+    const matches = state.children
+      .filter((c) => c.full_name.toLowerCase() === name && (!dob || c.date_of_birth === dob))
+      .map((c) => ({ child_uid: c.child_uid, full_name: c.full_name, centre_name: c.centre_name }));
+    return { has_duplicate: matches.length > 0, matches } as T;
   }
 
   // Children directory & registration
@@ -1108,7 +1131,7 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   }
 
   // Growth endpoints
-  const growthChildMatch = pathname.match(/^\/growth\/children\/(\d+)$/);
+  const growthChildMatch = pathname.match(/^\/growth\/children\/(\d+)(?:\/analysis)?$/);
   if (growthChildMatch && method === "GET") {
     const childId = Number(growthChildMatch[1]);
     const child = state.children.find((c) => c.id === childId) || state.children[0];
@@ -1269,6 +1292,10 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   }
 
   // Anemia endpoints
+  if (pathname === "/anemia/overview" && method === "GET") {
+    const items = Object.values(state.anemiaByChild).flat();
+    return { items } as T;
+  }
   const anemiaChildMatch = pathname.match(/^\/anemia\/children\/(\d+)$/);
   if (anemiaChildMatch && method === "GET") {
     const childId = Number(anemiaChildMatch[1]);
@@ -1354,7 +1381,7 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     return newFu as T;
   }
   const fuPatchMatch = pathname.match(/^\/follow-ups\/(\d+)$/);
-  if (fuPatchMatch && method === "PATCH") {
+  if (fuPatchMatch && (method === "PATCH" || method === "PUT")) {
     const fuId = Number(fuPatchMatch[1]);
     const item = state.followUps.find((f) => f.id === fuId);
     if (item) {
@@ -1368,6 +1395,14 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
 
   if (pathname === "/notifications" && method === "GET") {
     return { items: state.notifications, unread_count: state.notifications.filter((n) => !n.is_read).length } as T;
+  }
+  const notifReadMatch = pathname.match(/^\/notifications\/(\d+)\/read$/);
+  if (notifReadMatch && (method === "PUT" || method === "POST")) {
+    const nId = Number(notifReadMatch[1]);
+    const item = state.notifications.find((n) => n.id === nId);
+    if (item) item.is_read = true;
+    saveState(state);
+    return { status: "ok" } as T;
   }
   if (pathname === "/notifications/read-all" && method === "POST") {
     state.notifications.forEach((n) => (n.is_read = true));
@@ -1477,36 +1512,55 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   // Community insights
   if (pathname === "/analytics/community" && method === "GET") {
     return {
+      privacy_notice:
+        "All community insights are strictly aggregated at the centre/age-group level with zero child-level PII.",
+      statistical_caveat:
+        "Figures reflect active POSHANPULSE screening cohort and are for public-health planning only.",
+      total_centres: DEMO_CENTRES.length,
+      total_cohort: state.children.length,
       centre_coverage: DEMO_CENTRES.map((ct) => {
         const kids = state.children.filter((c) => c.centre_id === ct.id);
         return {
+          centre_code: ct.code,
           centre_name: ct.name,
+          centre_type: ct.centre_type,
           district: ct.district,
-          total_children: kids.length,
-          monitored_pct: kids.length ? 100 : 0,
-          nutrition_flags: kids.filter((c) => c.latest_nutrition_risk !== "low").length,
-          anemia_flags: kids.filter((c) => c.latest_anemia_status !== "normal" && c.latest_anemia_status !== "not_screened").length,
+          registered_count: kids.length,
+          monthly_coverage_pct: kids.length ? 100 : 0,
+          growth_completion_pct: kids.length ? 100 : 0,
+          nutrition_completion_pct: kids.length ? 100 : 0,
+          followup_completion_pct: 65,
+          growth_flags_count: kids.filter((c) => c.latest_growth_status !== "normal").length,
+          nutrition_flags_count: kids.filter((c) => c.latest_nutrition_risk !== "low").length,
+          anemia_flags_count: kids.filter(
+            (c) => c.latest_anemia_status !== "normal" && c.latest_anemia_status !== "not_screened"
+          ).length,
         };
       }),
-      age_group_risk: [
-        { age_group: "0-2 yrs", low: 1, moderate: 1, high: 0 },
-        { age_group: "2-5 yrs", low: 2, moderate: 0, high: 2 },
-        { age_group: "6-10 yrs", low: 2, moderate: 1, high: 0 },
-        { age_group: "10+ yrs", low: 0, moderate: 1, high: 0 },
+      age_distribution: [
+        { age_group: "0-2 yrs", count: state.children.filter((c) => c.age_months < 24).length },
+        { age_group: "2-5 yrs", count: state.children.filter((c) => c.age_months >= 24 && c.age_months < 60).length },
+        { age_group: "6-10 yrs", count: state.children.filter((c) => c.age_months >= 60 && c.age_months < 120).length },
+        { age_group: "10+ yrs", count: state.children.filter((c) => c.age_months >= 120).length },
       ],
-      dietary_diversity_summary: {
-        average_score: 4.1,
-        adequate_pct: 60,
-      },
-      anemia_prevalence: {
-        screened_count: 9,
-        flagged_count: 4,
-      },
-      privacy_note: "All community insights are strictly aggregated with zero child-level PII.",
+      areas_needing_monitoring: [
+        {
+          centre_name: "Balipatna AWC-01",
+          district: "Khordha",
+          indicator: "Underweight & Nutrition Risk",
+          detail: "1 child flagged for moderate underweight with active home-visit follow-up.",
+        },
+        {
+          centre_name: "Niali AWC-02",
+          district: "Cuttack",
+          indicator: "Stunting & Wasting",
+          detail: "2 children under RBSK/PHC nutrition rehabilitation follow-up.",
+        },
+      ],
     } as T;
   }
 
-  if (pathname === "/analytics/reset-demo" && method === "POST") {
+  if ((pathname === "/demo/reset" || pathname === "/analytics/reset-demo") && method === "POST") {
     const fresh = makeInitialState();
     saveState(fresh);
     return { status: "ok", message: "Demo data reset to initial state." } as T;

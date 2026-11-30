@@ -31,6 +31,42 @@ import { useSync } from "@/context/SyncContext";
 import { apiRequest } from "@/services/api";
 import { NotificationItem } from "@/types";
 
+class RouteErrorBoundary extends React.Component<
+  { resetKey: string; children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { resetKey: string; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: "" };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error.message || "Unexpected error loading page." };
+  }
+  componentDidUpdate(prevProps: { resetKey: string }) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false, message: "" });
+    }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-900">
+          <p className="font-bold">Could not load this view</p>
+          <p className="mt-1 text-xs text-rose-700">{this.state.message}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-4 rounded-lg bg-[#0D9488] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0F766E]"
+          >
+            Reload App
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function AppShell() {
   const { user, logout } = useAuth();
   const { lang, setLang, t } = useI18n();
@@ -385,7 +421,17 @@ export function AppShell() {
             <span>/</span>
             <span className="font-medium text-[#0D9488]">{currentTitle}</span>
           </div>
-          <Outlet />
+          <RouteErrorBoundary resetKey={location.pathname}>
+            <React.Suspense
+              fallback={
+                <div className="flex min-h-[40vh] items-center justify-center text-sm font-medium text-[#0D9488]">
+                  Loading module...
+                </div>
+              }
+            >
+              <Outlet />
+            </React.Suspense>
+          </RouteErrorBoundary>
         </main>
       </div>
 

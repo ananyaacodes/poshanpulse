@@ -1,0 +1,1569 @@
+import {
+  AlertItem,
+  AnemiaScreening,
+  Centre,
+  ChildSummary,
+  DemoAccount,
+  FollowUpItem,
+  GrowthMeasurement,
+  NotificationItem,
+  NutritionAssessment,
+  User,
+} from "@/types";
+
+const ALL_PERMISSIONS = [
+  "children:read",
+  "children:write",
+  "growth:read",
+  "growth:write",
+  "nutrition:read",
+  "nutrition:write",
+  "anemia:read",
+  "anemia:write",
+  "alerts:read",
+  "alerts:write",
+  "followups:read",
+  "followups:write",
+  "reports:export",
+  "analytics:read",
+  "admin:reset_demo",
+];
+
+const ROLE_PERMISSIONS: Record<string, string[]> = {
+  administrator: ALL_PERMISSIONS,
+  anganwadi_worker: [
+    "children:read",
+    "children:write",
+    "growth:read",
+    "growth:write",
+    "nutrition:read",
+    "nutrition:write",
+    "alerts:read",
+    "followups:read",
+    "followups:write",
+    "reports:export",
+    "analytics:read",
+  ],
+  school_staff: [
+    "children:read",
+    "growth:read",
+    "growth:write",
+    "nutrition:read",
+    "alerts:read",
+    "followups:read",
+    "reports:export",
+    "analytics:read",
+  ],
+  healthcare_professional: [
+    "children:read",
+    "growth:read",
+    "nutrition:read",
+    "nutrition:write",
+    "anemia:read",
+    "anemia:write",
+    "alerts:read",
+    "alerts:write",
+    "followups:read",
+    "followups:write",
+    "reports:export",
+    "analytics:read",
+  ],
+};
+
+export const DEMO_ACCOUNTS: DemoAccount[] = [
+  {
+    role: "administrator",
+    role_display: "Administrator",
+    email: "admin@poshanpulse.in",
+    password: "Admin@Pulse2026",
+    full_name: "Subhashree Mohanty",
+    scope: "All Centres (District-wide)",
+  },
+  {
+    role: "anganwadi_worker",
+    role_display: "Anganwadi Worker",
+    email: "ananya.aww@poshanpulse.in",
+    password: "Worker@Pulse2026",
+    full_name: "Ananya Behera",
+    scope: "AWC-BLP-01 (Balipatna)",
+  },
+  {
+    role: "school_staff",
+    role_display: "School Staff",
+    email: "rakesh.school@poshanpulse.in",
+    password: "School@Pulse2026",
+    full_name: "Rakesh Swain",
+    scope: "SCH-JTN-01 (Jatni High School)",
+  },
+  {
+    role: "healthcare_professional",
+    role_display: "Healthcare Professional",
+    email: "dr.meera@poshanpulse.in",
+    password: "Health@Pulse2026",
+    full_name: "Dr. Meera Patra",
+    scope: "All Centres (RBSK / PHC)",
+  },
+];
+
+const DEMO_USERS: Record<string, User> = {
+  "admin@poshanpulse.in": {
+    id: 1,
+    email: "admin@poshanpulse.in",
+    full_name: "Subhashree Mohanty",
+    role: "administrator",
+    role_display_name: "Administrator",
+    institution_id: 1,
+    institution_name: "Khordha ICDS & School Cluster",
+    centre_id: null,
+    centre_name: "All Centres",
+    preferred_language: "en",
+    permissions: ROLE_PERMISSIONS.administrator,
+  },
+  "ananya.aww@poshanpulse.in": {
+    id: 2,
+    email: "ananya.aww@poshanpulse.in",
+    full_name: "Ananya Behera",
+    role: "anganwadi_worker",
+    role_display_name: "Anganwadi Worker",
+    institution_id: 1,
+    institution_name: "Khordha ICDS Cluster",
+    centre_id: 1,
+    centre_name: "Balipatna AWC-01",
+    preferred_language: "en",
+    permissions: ROLE_PERMISSIONS.anganwadi_worker,
+  },
+  "rakesh.school@poshanpulse.in": {
+    id: 3,
+    email: "rakesh.school@poshanpulse.in",
+    full_name: "Rakesh Swain",
+    role: "school_staff",
+    role_display_name: "School Staff",
+    institution_id: 2,
+    institution_name: "Jatni Nodal School",
+    centre_id: 3,
+    centre_name: "Jatni Nodal School",
+    preferred_language: "en",
+    permissions: ROLE_PERMISSIONS.school_staff,
+  },
+  "dr.meera@poshanpulse.in": {
+    id: 4,
+    email: "dr.meera@poshanpulse.in",
+    full_name: "Dr. Meera Patra",
+    role: "healthcare_professional",
+    role_display_name: "Healthcare Professional",
+    institution_id: 1,
+    institution_name: "Khordha RBSK / PHC",
+    centre_id: null,
+    centre_name: "All Centres",
+    preferred_language: "en",
+    permissions: ROLE_PERMISSIONS.healthcare_professional,
+  },
+};
+
+const DEMO_CENTRES: Centre[] = [
+  {
+    id: 1,
+    institution_id: 1,
+    institution_name: "Khordha ICDS Cluster",
+    code: "AWC-BLP-01",
+    name: "Balipatna AWC-01",
+    centre_type: "anganwadi",
+    village: "Balipatna",
+    block: "Balipatna",
+    district: "Khordha",
+    altitude_meters: 45,
+  },
+  {
+    id: 2,
+    institution_id: 1,
+    institution_name: "Cuttack ICDS Cluster",
+    code: "AWC-NLI-02",
+    name: "Niali AWC-02",
+    centre_type: "anganwadi",
+    village: "Niali",
+    block: "Niali",
+    district: "Cuttack",
+    altitude_meters: 35,
+  },
+  {
+    id: 3,
+    institution_id: 2,
+    institution_name: "Jatni Nodal School",
+    code: "SCH-JTN-01",
+    name: "Jatni Nodal School",
+    centre_type: "school",
+    village: "Jatni",
+    block: "Jatni",
+    district: "Khordha",
+    altitude_meters: 52,
+  },
+  {
+    id: 4,
+    institution_id: 2,
+    institution_name: "Pipili Upper Primary School",
+    code: "SCH-PPL-02",
+    name: "Pipili Upper Primary School",
+    centre_type: "school",
+    village: "Pipili",
+    block: "Pipili",
+    district: "Puri",
+    altitude_meters: 28,
+  },
+];
+
+interface DemoState {
+  children: ChildSummary[];
+  measurementsByChild: Record<number, GrowthMeasurement[]>;
+  nutritionByChild: Record<number, NutritionAssessment[]>;
+  anemiaByChild: Record<number, AnemiaScreening[]>;
+  alerts: AlertItem[];
+  followUps: FollowUpItem[];
+  notifications: NotificationItem[];
+}
+
+function makeInitialState(): DemoState {
+  const children: ChildSummary[] = [
+    {
+      id: 1,
+      child_uid: "PP-2026-0001",
+      full_name: "Aarav Pradhan",
+      date_of_birth: "2023-08-14",
+      age_months: 39,
+      age_group: "3-5 years",
+      gender: "male",
+      guardian_name: "Bikash Pradhan",
+      guardian_relationship: "Father",
+      guardian_phone: "+91-9437100101",
+      centre_id: 1,
+      centre_name: "Balipatna AWC-01",
+      centre_type: "anganwadi",
+      institution_id: 1,
+      institution_name: "Khordha ICDS Cluster",
+      village: "Balipatna",
+      district: "Khordha",
+      registration_date: "2025-09-10",
+      consent_given: true,
+      dietary_preference: "vegetarian",
+      food_allergies: "None reported",
+      monitoring_status: "attention_needed",
+      latest_height_cm: 91.2,
+      latest_weight_kg: 11.4,
+      latest_measurement_date: "2026-11-15",
+      latest_growth_status: "moderate_underweight",
+      latest_waz: -2.28,
+      latest_haz: -1.72,
+      latest_whz: -1.65,
+      latest_baz: -1.61,
+      latest_nutrition_risk: "high",
+      latest_anemia_status: "mild_anemia",
+      latest_hb_g_dl: 10.2,
+      follow_up_status: "scheduled",
+      open_alerts_count: 2,
+    },
+    {
+      id: 2,
+      child_uid: "PP-2026-0002",
+      full_name: "Diya Mohanty",
+      date_of_birth: "2024-03-22",
+      age_months: 32,
+      age_group: "2-3 years",
+      gender: "female",
+      guardian_name: "Smita Mohanty",
+      guardian_relationship: "Mother",
+      guardian_phone: "+91-9437100102",
+      centre_id: 1,
+      centre_name: "Balipatna AWC-01",
+      centre_type: "anganwadi",
+      institution_id: 1,
+      institution_name: "Khordha ICDS Cluster",
+      village: "Balipatna",
+      district: "Khordha",
+      registration_date: "2025-10-05",
+      consent_given: true,
+      dietary_preference: "eggetarian",
+      food_allergies: "None reported",
+      monitoring_status: "active",
+      latest_height_cm: 90.5,
+      latest_weight_kg: 13.1,
+      latest_measurement_date: "2026-11-16",
+      latest_growth_status: "normal",
+      latest_waz: 0.14,
+      latest_haz: -0.21,
+      latest_whz: 0.35,
+      latest_baz: 0.38,
+      latest_nutrition_risk: "low",
+      latest_anemia_status: "normal",
+      latest_hb_g_dl: 11.8,
+      follow_up_status: "none",
+      open_alerts_count: 0,
+    },
+    {
+      id: 3,
+      child_uid: "PP-2026-0003",
+      full_name: "Swayam Jena",
+      date_of_birth: "2022-05-11",
+      age_months: 54,
+      age_group: "3-5 years",
+      gender: "male",
+      guardian_name: "Pratap Jena",
+      guardian_relationship: "Father",
+      guardian_phone: "+91-9437100103",
+      centre_id: 2,
+      centre_name: "Niali AWC-02",
+      centre_type: "anganwadi",
+      institution_id: 1,
+      institution_name: "Cuttack ICDS Cluster",
+      village: "Niali",
+      district: "Cuttack",
+      registration_date: "2025-08-20",
+      consent_given: true,
+      dietary_preference: "non_vegetarian",
+      food_allergies: "None reported",
+      monitoring_status: "under_follow_up",
+      latest_height_cm: 96.4,
+      latest_weight_kg: 13.0,
+      latest_measurement_date: "2026-11-12",
+      latest_growth_status: "severe_stunting",
+      latest_waz: -2.41,
+      latest_haz: -3.12,
+      latest_whz: -0.95,
+      latest_baz: -0.88,
+      latest_nutrition_risk: "high",
+      latest_anemia_status: "moderate_anemia",
+      latest_hb_g_dl: 9.1,
+      follow_up_status: "in_progress",
+      open_alerts_count: 2,
+    },
+    {
+      id: 4,
+      child_uid: "PP-2026-0004",
+      full_name: "Anshika Sahoo",
+      date_of_birth: "2018-09-03",
+      age_months: 98,
+      age_group: "6-10 years",
+      gender: "female",
+      guardian_name: "Mamata Sahoo",
+      guardian_relationship: "Mother",
+      guardian_phone: "+91-9437100104",
+      centre_id: 3,
+      centre_name: "Jatni Nodal School",
+      centre_type: "school",
+      institution_id: 2,
+      institution_name: "Jatni Nodal School",
+      village: "Jatni",
+      district: "Khordha",
+      registration_date: "2025-11-01",
+      consent_given: true,
+      dietary_preference: "vegetarian",
+      food_allergies: "Peanut sensitivity",
+      monitoring_status: "attention_needed",
+      latest_height_cm: 123.5,
+      latest_weight_kg: 21.8,
+      latest_measurement_date: "2026-11-18",
+      latest_growth_status: "moderate_underweight",
+      latest_waz: -1.89,
+      latest_haz: -0.94,
+      latest_whz: null,
+      latest_baz: -2.05,
+      latest_nutrition_risk: "moderate",
+      latest_anemia_status: "mild_anemia",
+      latest_hb_g_dl: 10.9,
+      follow_up_status: "pending",
+      open_alerts_count: 1,
+    },
+    {
+      id: 5,
+      child_uid: "PP-2026-0005",
+      full_name: "Rohan Das",
+      date_of_birth: "2017-04-18",
+      age_months: 115,
+      age_group: "6-10 years",
+      gender: "male",
+      guardian_name: "Suresh Das",
+      guardian_relationship: "Father",
+      guardian_phone: "+91-9437100105",
+      centre_id: 3,
+      centre_name: "Jatni Nodal School",
+      centre_type: "school",
+      institution_id: 2,
+      institution_name: "Jatni Nodal School",
+      village: "Jatni",
+      district: "Khordha",
+      registration_date: "2025-11-04",
+      consent_given: true,
+      dietary_preference: "non_vegetarian",
+      food_allergies: "None reported",
+      monitoring_status: "active",
+      latest_height_cm: 136.0,
+      latest_weight_kg: 30.2,
+      latest_measurement_date: "2026-11-18",
+      latest_growth_status: "normal",
+      latest_waz: 0.12,
+      latest_haz: -0.05,
+      latest_whz: null,
+      latest_baz: 0.21,
+      latest_nutrition_risk: "low",
+      latest_anemia_status: "normal",
+      latest_hb_g_dl: 12.6,
+      follow_up_status: "none",
+      open_alerts_count: 0,
+    },
+    {
+      id: 6,
+      child_uid: "PP-2026-0006",
+      full_name: "Subhalaxmi Panda",
+      date_of_birth: "2015-12-09",
+      age_months: 131,
+      age_group: "10-14 years",
+      gender: "female",
+      guardian_name: "Niharika Panda",
+      guardian_relationship: "Mother",
+      guardian_phone: "+91-9437100106",
+      centre_id: 4,
+      centre_name: "Pipili Upper Primary School",
+      centre_type: "school",
+      institution_id: 2,
+      institution_name: "Pipili Upper Primary School",
+      village: "Pipili",
+      district: "Puri",
+      registration_date: "2025-11-10",
+      consent_given: true,
+      dietary_preference: "vegetarian",
+      food_allergies: "None reported",
+      monitoring_status: "under_follow_up",
+      latest_height_cm: 141.0,
+      latest_weight_kg: 31.5,
+      latest_measurement_date: "2026-11-14",
+      latest_growth_status: "normal",
+      latest_waz: -0.45,
+      latest_haz: -0.32,
+      latest_whz: null,
+      latest_baz: -0.61,
+      latest_nutrition_risk: "moderate",
+      latest_anemia_status: "moderate_anemia",
+      latest_hb_g_dl: 9.6,
+      follow_up_status: "scheduled",
+      open_alerts_count: 1,
+    },
+    {
+      id: 7,
+      child_uid: "PP-2026-0007",
+      full_name: "Tanishka Behera",
+      date_of_birth: "2026-07-12",
+      age_months: 4,
+      age_group: "0-6 months",
+      gender: "female",
+      guardian_name: "Itishree Behera",
+      guardian_relationship: "Mother",
+      guardian_phone: "+91-9437100107",
+      centre_id: 1,
+      centre_name: "Balipatna AWC-01",
+      centre_type: "anganwadi",
+      institution_id: 1,
+      institution_name: "Khordha ICDS Cluster",
+      village: "Balipatna",
+      district: "Khordha",
+      registration_date: "2026-08-01",
+      consent_given: true,
+      dietary_preference: "vegetarian",
+      food_allergies: "None reported",
+      monitoring_status: "active",
+      latest_height_cm: 62.1,
+      latest_weight_kg: 6.4,
+      latest_measurement_date: "2026-11-19",
+      latest_growth_status: "normal",
+      latest_waz: 0.08,
+      latest_haz: 0.12,
+      latest_whz: 0.04,
+      latest_baz: 0.06,
+      latest_nutrition_risk: "low",
+      latest_anemia_status: "not_screened",
+      latest_hb_g_dl: null,
+      follow_up_status: "none",
+      open_alerts_count: 0,
+    },
+    {
+      id: 8,
+      child_uid: "PP-2026-0008",
+      full_name: "Bibhuti Panigrahi",
+      date_of_birth: "2025-03-15",
+      age_months: 20,
+      age_group: "1-2 years",
+      gender: "male",
+      guardian_name: "Deepak Panigrahi",
+      guardian_relationship: "Father",
+      guardian_phone: "+91-9437100108",
+      centre_id: 2,
+      centre_name: "Niali AWC-02",
+      centre_type: "anganwadi",
+      institution_id: 1,
+      institution_name: "Cuttack ICDS Cluster",
+      village: "Niali",
+      district: "Cuttack",
+      registration_date: "2025-12-01",
+      consent_given: true,
+      dietary_preference: "eggetarian",
+      food_allergies: "None reported",
+      monitoring_status: "attention_needed",
+      latest_height_cm: 79.5,
+      latest_weight_kg: 9.2,
+      latest_measurement_date: "2026-11-11",
+      latest_growth_status: "moderate_wasting",
+      latest_waz: -1.95,
+      latest_haz: -1.15,
+      latest_whz: -2.18,
+      latest_baz: -2.14,
+      latest_nutrition_risk: "moderate",
+      latest_anemia_status: "mild_anemia",
+      latest_hb_g_dl: 10.4,
+      follow_up_status: "pending",
+      open_alerts_count: 1,
+    },
+    {
+      id: 9,
+      child_uid: "PP-2026-0009",
+      full_name: "Supriya Rout",
+      date_of_birth: "2019-10-20",
+      age_months: 85,
+      age_group: "6-10 years",
+      gender: "female",
+      guardian_name: "Kalyani Rout",
+      guardian_relationship: "Mother",
+      guardian_phone: "+91-9437100109",
+      centre_id: 4,
+      centre_name: "Pipili Upper Primary School",
+      centre_type: "school",
+      institution_id: 2,
+      institution_name: "Pipili Upper Primary School",
+      village: "Pipili",
+      district: "Puri",
+      registration_date: "2026-01-14",
+      consent_given: true,
+      dietary_preference: "non_vegetarian",
+      food_allergies: "None reported",
+      monitoring_status: "active",
+      latest_height_cm: 120.2,
+      latest_weight_kg: 22.8,
+      latest_measurement_date: "2026-11-17",
+      latest_growth_status: "normal",
+      latest_waz: 0.05,
+      latest_haz: -0.18,
+      latest_whz: null,
+      latest_baz: 0.18,
+      latest_nutrition_risk: "low",
+      latest_anemia_status: "normal",
+      latest_hb_g_dl: 12.1,
+      follow_up_status: "none",
+      open_alerts_count: 0,
+    },
+    {
+      id: 10,
+      child_uid: "PP-2026-0010",
+      full_name: "Rudra Barik",
+      date_of_birth: "2023-01-25",
+      age_months: 46,
+      age_group: "3-5 years",
+      gender: "male",
+      guardian_name: "Manoj Barik",
+      guardian_relationship: "Father",
+      guardian_phone: "+91-9437100110",
+      centre_id: 2,
+      centre_name: "Niali AWC-02",
+      centre_type: "anganwadi",
+      institution_id: 1,
+      institution_name: "Cuttack ICDS Cluster",
+      village: "Niali",
+      district: "Cuttack",
+      registration_date: "2025-11-18",
+      consent_given: true,
+      dietary_preference: "vegetarian",
+      food_allergies: "None reported",
+      monitoring_status: "active",
+      latest_height_cm: 101.4,
+      latest_weight_kg: 15.8,
+      latest_measurement_date: "2026-11-13",
+      latest_growth_status: "normal",
+      latest_waz: 0.18,
+      latest_haz: 0.09,
+      latest_whz: 0.22,
+      latest_baz: 0.25,
+      latest_nutrition_risk: "low",
+      latest_anemia_status: "normal",
+      latest_hb_g_dl: 11.9,
+      follow_up_status: "none",
+      open_alerts_count: 0,
+    },
+  ];
+
+  const measurementsByChild: Record<number, GrowthMeasurement[]> = {};
+  const nutritionByChild: Record<number, NutritionAssessment[]> = {};
+  const anemiaByChild: Record<number, AnemiaScreening[]> = {};
+
+  children.forEach((c) => {
+    const baseWt = c.latest_weight_kg ?? 12;
+    const baseHt = c.latest_height_cm ?? 90;
+    const method = c.age_months < 24 ? "recumbent_length" : "standing_height";
+    const refStd = c.age_months <= 60 ? "WHO Child Growth Standards (2006)" : "WHO Growth Reference (2007)";
+    measurementsByChild[c.id] = [
+      {
+        id: c.id * 10 + 1,
+        child_id: c.id,
+        measurement_date: "2026-08-15",
+        age_months: Math.max(1, c.age_months - 3),
+        height_cm: Number((baseHt - 1.8).toFixed(1)),
+        weight_kg: Number((baseWt - 0.6).toFixed(2)),
+        measurement_method: method,
+        measurement_context: "routine_monthly",
+        recorded_by_name: "Ananya Behera",
+        assessment: {
+          id: c.id * 10 + 1,
+          reference_standard: refStd,
+          waz: c.latest_waz !== null ? Number((c.latest_waz - 0.15).toFixed(2)) : null,
+          haz: c.latest_haz !== null ? Number((c.latest_haz - 0.08).toFixed(2)) : null,
+          whz: c.latest_whz,
+          baz: c.latest_baz,
+          waz_status: c.latest_growth_status,
+          haz_status: "normal",
+          whz_status: "normal",
+          baz_status: "normal",
+          overall_status: c.latest_growth_status,
+          calculation_notes: "Computed from WHO LMS tables.",
+          explanation: `Growth status classified as ${c.latest_growth_status.replace(/_/g, " ")}.`,
+          recommended_action: "Continue monthly growth monitoring.",
+          disclaimer: "Screening decision support only.",
+        },
+      },
+      {
+        id: c.id * 10 + 2,
+        child_id: c.id,
+        measurement_date: c.latest_measurement_date || "2026-11-15",
+        age_months: c.age_months,
+        height_cm: baseHt,
+        weight_kg: baseWt,
+        measurement_method: method,
+        measurement_context: "routine_monthly",
+        recorded_by_name: "Ananya Behera",
+        assessment: {
+          id: c.id * 10 + 2,
+          reference_standard: refStd,
+          waz: c.latest_waz,
+          haz: c.latest_haz,
+          whz: c.latest_whz,
+          baz: c.latest_baz,
+          waz_status: c.latest_growth_status,
+          haz_status: c.latest_growth_status === "severe_stunting" ? "severe_stunting" : "normal",
+          whz_status: c.latest_growth_status === "moderate_wasting" ? "moderate_wasting" : "normal",
+          baz_status: "normal",
+          overall_status: c.latest_growth_status,
+          calculation_notes: "Computed from WHO LMS tables.",
+          explanation: `Latest measurement indicates ${c.latest_growth_status.replace(/_/g, " ")} (${refStd}).`,
+          recommended_action:
+            c.latest_growth_status === "normal"
+              ? "Maintain balanced home meals and monthly tracking."
+              : "Schedule caregiver counselling and 14-day weight re-check.",
+          disclaimer: "Screening decision support only; not a clinical diagnosis.",
+        },
+      },
+    ];
+
+    const isHigh = c.latest_nutrition_risk === "high";
+    const isMod = c.latest_nutrition_risk === "moderate";
+    nutritionByChild[c.id] = [
+      {
+        id: c.id * 10 + 1,
+        child_id: c.id,
+        child_uid: c.child_uid,
+        child_name: c.full_name,
+        centre_name: c.centre_name,
+        assessment_date: "2026-11-15",
+        dietary_diversity_score: isHigh ? 2 : isMod ? 4 : 5,
+        meals_per_day: isHigh ? 2 : 4,
+        consumes_pulses: true,
+        consumes_greens: !isHigh,
+        consumes_milk_curd: !isHigh,
+        consumes_fruits: !isHigh && !isMod,
+        consumes_eggs: c.dietary_preference !== "vegetarian" && !isHigh,
+        consumes_millets: !isHigh && !isMod,
+        risk_level: c.latest_nutrition_risk as "low" | "moderate" | "high",
+        triggered_rules: [],
+        explanation_items: [
+          {
+            rule_id: isHigh ? "NUT-R1" : isMod ? "NUT-R2" : "NUT-R0",
+            indicator: isHigh
+              ? "Low Dietary Diversity & Anthropometric Flag"
+              : isMod
+              ? "Moderate Micronutrient / Meal Gap"
+              : "Adequate Dietary Diversity",
+            input_used: `Meals/day: ${isHigh ? 2 : 4}, Growth: ${c.latest_growth_status.replace(/_/g, " ")}, Hb: ${c.latest_hb_g_dl ?? "N/A"} g/dL`,
+            reference: "ICMR-NIN Dietary Guidelines for Indians & WHO IYCF",
+            reason: isHigh
+              ? "Child has low food-group diversity (<3/6 groups) alongside flagged growth/hemoglobin indicators."
+              : isMod
+              ? "Diet misses seasonal fruits or iron-rich greens, increasing micronutrient gap risk."
+              : "Child meets recommended meal frequency and diverse Indian food groups.",
+            next_step: isHigh
+              ? "Counsel caregiver on adding dal, greens, and ragi/milk daily; verify THR utilization."
+              : isMod
+              ? "Add 1 seasonal fruit and green leafy vegetable serving daily."
+              : "Continue current diverse home-cooked meals.",
+            certainty: "Deterministic Rule Match",
+          },
+        ],
+        recommendations: isHigh
+          ? [
+              "Serve thick dal/moong khichdi enriched with 1 tsp ghee or groundnut oil twice daily.",
+              "Introduce mashed palak/moringa leaves and ragi porridge for iron and calcium.",
+              "Ensure Take-Home Ration (THR) or hot cooked Anganwadi meal is consumed daily.",
+            ]
+          : [
+              "Include a bowl of curd/milk and seasonal fruit (banana, guava, or papaya) daily.",
+              "Continue fortified dal-rice, green leafy vegetables, and weekly millet roti.",
+            ],
+        education_points: [
+          "Feed small, energy-dense meals 4–5 times a day.",
+          "Wash hands with soap before meal preparation and feeding.",
+        ],
+      },
+    ];
+
+    if (c.latest_hb_g_dl !== null) {
+      anemiaByChild[c.id] = [
+        {
+          id: c.id * 10 + 1,
+          child_id: c.id,
+          child_uid: c.child_uid,
+          child_name: c.full_name,
+          centre_name: c.centre_name,
+          screening_date: "2026-11-14",
+          hemoglobin_value: c.latest_hb_g_dl,
+          unit: "g/dL",
+          normalized_hb_g_dl: c.latest_hb_g_dl,
+          altitude_meters: 45,
+          altitude_adjusted_hb_g_dl: c.latest_hb_g_dl,
+          testing_method: "hemocue",
+          threshold_used: c.age_months < 60 ? "10.5 g/dL (WHO 2024: 6–59m)" : "11.5 g/dL (WHO 2024: 5–11y)",
+          reference_standard: "WHO Guideline on Haemoglobin Cutoffs (2024)",
+          screening_status: c.latest_anemia_status,
+          verification_status: "verified",
+          recommended_follow_up:
+            c.latest_anemia_status === "normal"
+              ? "Routine annual screening."
+              : "Refer to RBSK/PHC Medical Officer for confirmatory evaluation and IFA guidance.",
+          recorded_by_name: "Dr. Meera Patra",
+        },
+      ];
+    } else {
+      anemiaByChild[c.id] = [];
+    }
+  });
+
+  const alerts: AlertItem[] = [
+    {
+      id: 1,
+      child_id: 1,
+      child_uid: "PP-2026-0001",
+      child_name: "Aarav Pradhan",
+      centre_name: "Balipatna AWC-01",
+      category: "growth",
+      priority: "high",
+      title: "Moderate Underweight (WAZ -2.28)",
+      reason: "Weight-for-age Z-score dropped below -2.0 SD threshold.",
+      rule_reference: "WHO Child Growth Standards (2006)",
+      recommended_action: "Schedule caregiver nutrition counselling & 14-day re-weighing.",
+      status: "open",
+      assigned_to_user_id: 2,
+      assigned_to_name: "Ananya Behera",
+      created_at: "2026-11-15T10:00:00Z",
+    },
+    {
+      id: 2,
+      child_id: 3,
+      child_uid: "PP-2026-0003",
+      child_name: "Swayam Jena",
+      centre_name: "Niali AWC-02",
+      category: "growth",
+      priority: "high",
+      title: "Severe Stunting (HAZ -3.12)",
+      reason: "Height-for-age Z-score is below -3.0 SD; chronic undernutrition risk.",
+      rule_reference: "WHO Child Growth Standards (2006)",
+      recommended_action: "Refer to RBSK / PHC Medical Officer and initiate weekly home visit.",
+      status: "in_progress",
+      assigned_to_user_id: 4,
+      assigned_to_name: "Dr. Meera Patra",
+      created_at: "2026-11-12T09:30:00Z",
+    },
+    {
+      id: 3,
+      child_id: 6,
+      child_uid: "PP-2026-0006",
+      child_name: "Subhalaxmi Panda",
+      centre_name: "Pipili Upper Primary School",
+      category: "anemia",
+      priority: "high",
+      title: "Moderate Anemia Screening (Hb 9.6 g/dL)",
+      reason: "Altitude-adjusted Hb below WHO 2024 cutoff for school-age girls.",
+      rule_reference: "WHO Haemoglobin Cutoffs (2024)",
+      recommended_action: "PHC clinical verification & dietary iron counselling.",
+      status: "open",
+      assigned_to_user_id: 4,
+      assigned_to_name: "Dr. Meera Patra",
+      created_at: "2026-11-14T11:15:00Z",
+    },
+  ];
+
+  const followUps: FollowUpItem[] = [
+    {
+      id: 1,
+      child_id: 1,
+      child_uid: "PP-2026-0001",
+      child_name: "Aarav Pradhan",
+      centre_name: "Balipatna AWC-01",
+      alert_id: 1,
+      alert_title: "Moderate Underweight (WAZ -2.28)",
+      assigned_to_user_id: 2,
+      assigned_to_name: "Ananya Behera",
+      scheduled_date: "2026-12-03",
+      is_overdue: false,
+      status: "scheduled",
+      priority: "high",
+      action_plan: "Home visit to verify Take-Home Ration usage and conduct weight re-check.",
+      notes: "Mother agreed to morning visit.",
+      outcome: "",
+      history: [
+        {
+          timestamp: "2026-11-15T10:15:00Z",
+          actor: "Ananya Behera",
+          event: "Follow-up scheduled",
+          status: "scheduled",
+        },
+      ],
+    },
+    {
+      id: 2,
+      child_id: 3,
+      child_uid: "PP-2026-0003",
+      child_name: "Swayam Jena",
+      centre_name: "Niali AWC-02",
+      alert_id: 2,
+      alert_title: "Severe Stunting (HAZ -3.12)",
+      assigned_to_user_id: 4,
+      assigned_to_name: "Dr. Meera Patra",
+      scheduled_date: "2026-11-28",
+      is_overdue: true,
+      status: "in_progress",
+      priority: "high",
+      action_plan: "RBSK clinical evaluation at Niali PHC + nutrition rehabilitation plan.",
+      notes: "Referral slip issued.",
+      outcome: "",
+      history: [
+        {
+          timestamp: "2026-11-12T10:00:00Z",
+          actor: "Dr. Meera Patra",
+          event: "RBSK referral initiated",
+          status: "in_progress",
+        },
+      ],
+    },
+  ];
+
+  const notifications: NotificationItem[] = [
+    {
+      id: 1,
+      child_id: 1,
+      title: "High Priority Growth Flag",
+      message: "Aarav Pradhan (PP-2026-0001) flagged for Moderate Underweight (WAZ -2.28).",
+      notification_type: "alert",
+      is_simulated: true,
+      is_read: false,
+      created_at: "2026-11-15T10:05:00Z",
+    },
+    {
+      id: 2,
+      child_id: 6,
+      title: "Anemia Follow-up Recommended",
+      message: "Subhalaxmi Panda (PP-2026-0006) recorded Hb 9.6 g/dL at Pipili School.",
+      notification_type: "anemia",
+      is_simulated: true,
+      is_read: false,
+      created_at: "2026-11-14T11:20:00Z",
+    },
+  ];
+
+  return {
+    children,
+    measurementsByChild,
+    nutritionByChild,
+    anemiaByChild,
+    alerts,
+    followUps,
+    notifications,
+  };
+}
+
+const STORAGE_KEY = "poshanpulse_static_demo_state_v1";
+
+function loadState(): DemoState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw) as DemoState;
+  } catch {
+    // ignore corrupted storage
+  }
+  const initial = makeInitialState();
+  saveState(initial);
+  return initial;
+}
+
+function saveState(state: DemoState) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore quota error
+  }
+}
+
+export function shouldUseStaticDemoFallback(): boolean {
+  if (import.meta.env.VITE_API_BASE_URL) return false;
+  if (typeof window !== "undefined" && window.location.hostname.endsWith("github.io")) {
+    return true;
+  }
+  return localStorage.getItem("poshanpulse_demo_fallback") === "1";
+}
+
+export function enableStaticDemoFallback() {
+  localStorage.setItem("poshanpulse_demo_fallback", "1");
+}
+
+export async function handleDemoApiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || "GET").toUpperCase();
+  const [pathname, queryStr] = path.split("?");
+  const params = new URLSearchParams(queryStr || "");
+  const body =
+    typeof options.body === "string" && options.body.length > 0
+      ? (JSON.parse(options.body) as Record<string, unknown>)
+      : {};
+
+  const state = loadState();
+
+  // Auth routes
+  if (pathname === "/auth/demo-accounts" && method === "GET") {
+    return { accounts: DEMO_ACCOUNTS } as T;
+  }
+  if (pathname === "/auth/login" && method === "POST") {
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    const account = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === email);
+    const user = DEMO_USERS[email];
+    if (!account || !user || account.password !== password) {
+      throw new Error("Invalid demo credentials. Use one of the 4 demo accounts.");
+    }
+    return {
+      access_token: `demo-jwt-${user.role}-${Date.now()}`,
+      user,
+    } as T;
+  }
+  if (pathname === "/auth/me" && method === "GET") {
+    const cached = localStorage.getItem("poshanpulse_user");
+    if (cached) return JSON.parse(cached) as T;
+    return DEMO_USERS["admin@poshanpulse.in"] as T;
+  }
+  if (pathname === "/auth/logout" && method === "POST") {
+    return { status: "ok" } as T;
+  }
+
+  // Centres
+  if (pathname === "/centres" && method === "GET") {
+    return { items: DEMO_CENTRES } as T;
+  }
+
+  // Children directory & registration
+  if (pathname === "/children" && method === "GET") {
+    let filtered = [...state.children];
+    const search = (params.get("search") || "").toLowerCase();
+    const ageGroup = params.get("age_group") || "";
+    const centreId = params.get("centre_id") || "";
+    const gender = params.get("gender") || "";
+    const status = params.get("monitoring_status") || "";
+    const nutRisk = params.get("nutrition_risk") || "";
+
+    if (search) {
+      filtered = filtered.filter(
+        (c) =>
+          c.full_name.toLowerCase().includes(search) ||
+          c.child_uid.toLowerCase().includes(search) ||
+          c.village.toLowerCase().includes(search)
+      );
+    }
+    if (ageGroup) filtered = filtered.filter((c) => c.age_group === ageGroup);
+    if (centreId) filtered = filtered.filter((c) => String(c.centre_id) === centreId);
+    if (gender) filtered = filtered.filter((c) => c.gender === gender);
+    if (status) filtered = filtered.filter((c) => c.monitoring_status === status);
+    if (nutRisk) filtered = filtered.filter((c) => c.latest_nutrition_risk === nutRisk);
+
+    const page = Number(params.get("page") || 1);
+    const pageSize = Number(params.get("page_size") || 20);
+    const start = (page - 1) * pageSize;
+    const paged = filtered.slice(start, start + pageSize);
+
+    return {
+      items: paged,
+      total: filtered.length,
+      page,
+      page_size: pageSize,
+      total_pages: Math.max(1, Math.ceil(filtered.length / pageSize)),
+    } as T;
+  }
+
+  if (pathname === "/children" && method === "POST") {
+    const newId = Math.max(0, ...state.children.map((c) => c.id)) + 1;
+    const centre = DEMO_CENTRES.find((ct) => ct.id === Number(body.centre_id)) || DEMO_CENTRES[0];
+    const dob = String(body.date_of_birth || "2024-01-01");
+    const ageMonths = Math.max(
+      1,
+      Math.round((Date.now() - new Date(dob).getTime()) / (1000 * 60 * 60 * 24 * 30.44))
+    );
+    const newChild: ChildSummary = {
+      id: newId,
+      child_uid: `PP-2026-${String(newId).padStart(4, "0")}`,
+      full_name: String(body.full_name || "New Child"),
+      date_of_birth: dob,
+      age_months: ageMonths,
+      age_group: ageMonths < 12 ? "0-12 months" : ageMonths < 60 ? "1-5 years" : "6-10 years",
+      gender: (body.gender as "male" | "female") || "female",
+      guardian_name: String(body.guardian_name || "Guardian"),
+      guardian_relationship: String(body.guardian_relationship || "Mother"),
+      guardian_phone: String(body.guardian_phone || "+91-9437000000"),
+      centre_id: centre.id,
+      centre_name: centre.name,
+      centre_type: centre.centre_type,
+      institution_id: centre.institution_id,
+      institution_name: centre.institution_name,
+      village: String(body.village || centre.village),
+      district: String(body.district || centre.district),
+      registration_date: new Date().toISOString().slice(0, 10),
+      consent_given: Boolean(body.consent_given ?? true),
+      dietary_preference: (body.dietary_preference as ChildSummary["dietary_preference"]) || "vegetarian",
+      food_allergies: String(body.food_allergies || "None reported"),
+      monitoring_status: "active",
+      latest_height_cm: body.initial_height_cm ? Number(body.initial_height_cm) : null,
+      latest_weight_kg: body.initial_weight_kg ? Number(body.initial_weight_kg) : null,
+      latest_measurement_date: body.initial_height_cm ? new Date().toISOString().slice(0, 10) : null,
+      latest_growth_status: body.initial_height_cm ? "normal" : "pending",
+      latest_waz: body.initial_height_cm ? 0.0 : null,
+      latest_haz: body.initial_height_cm ? 0.0 : null,
+      latest_whz: body.initial_height_cm ? 0.0 : null,
+      latest_baz: body.initial_height_cm ? 0.0 : null,
+      latest_nutrition_risk: "pending",
+      latest_anemia_status: "not_screened",
+      latest_hb_g_dl: null,
+      follow_up_status: "none",
+      open_alerts_count: 0,
+    };
+    state.children.unshift(newChild);
+    state.measurementsByChild[newId] = [];
+    state.nutritionByChild[newId] = [];
+    state.anemiaByChild[newId] = [];
+    saveState(state);
+    return newChild as T;
+  }
+
+  // Child Profile
+  const childMatch = pathname.match(/^\/children\/(\d+)$/);
+  if (childMatch && method === "GET") {
+    const childId = Number(childMatch[1]);
+    const child = state.children.find((c) => c.id === childId);
+    if (!child) throw new Error("Child not found");
+    return {
+      child: {
+        ...child,
+        consent_recorded_by: "Ananya Behera",
+        initial_notes: "Registered in POSHANPULSE Demo Mode.",
+      },
+      measurements: state.measurementsByChild[childId] || [],
+      nutrition_assessments: state.nutritionByChild[childId] || [],
+      anemia_screenings: state.anemiaByChild[childId] || [],
+      alerts: state.alerts.filter((a) => a.child_id === childId),
+      follow_ups: state.followUps.filter((f) => f.child_id === childId),
+      timeline: [
+        {
+          id: 1,
+          action: "child_registered",
+          entity_type: "child",
+          actor_name: "Ananya Behera",
+          created_at: `${child.registration_date}T09:00:00Z`,
+        },
+        ...(child.latest_measurement_date
+          ? [
+              {
+                id: 2,
+                action: "growth_measurement_recorded",
+                entity_type: "growth",
+                actor_name: "Ananya Behera",
+                created_at: `${child.latest_measurement_date}T10:30:00Z`,
+              },
+            ]
+          : []),
+      ],
+    } as T;
+  }
+
+  // Growth endpoints
+  const growthChildMatch = pathname.match(/^\/growth\/children\/(\d+)$/);
+  if (growthChildMatch && method === "GET") {
+    const childId = Number(growthChildMatch[1]);
+    const child = state.children.find((c) => c.id === childId) || state.children[0];
+    const measurements = state.measurementsByChild[child.id] || [];
+    const latest = measurements[measurements.length - 1] || null;
+    const prev = measurements.length > 1 ? measurements[measurements.length - 2] : null;
+    const baseWt = child.latest_weight_kg ?? 12;
+    const baseHt = child.latest_height_cm ?? 90;
+    return {
+      child_id: child.id,
+      child_uid: child.child_uid,
+      full_name: child.full_name,
+      gender: child.gender,
+      measurements,
+      latest_assessment: latest?.assessment || null,
+      velocity:
+        latest && prev
+          ? {
+              weight_change_kg: Number((latest.weight_kg - prev.weight_kg).toFixed(2)),
+              height_change_cm: Number((latest.height_cm - prev.height_cm).toFixed(1)),
+              months_between: Math.max(1, latest.age_months - prev.age_months),
+            }
+          : null,
+      weight_reference_curve: [
+        { age_months: Math.max(1, child.age_months - 6), sd_neg2: Number((baseWt - 2.4).toFixed(1)), median: Number((baseWt - 0.8).toFixed(1)), sd_pos2: Number((baseWt + 1.4).toFixed(1)) },
+        { age_months: Math.max(1, child.age_months - 3), sd_neg2: Number((baseWt - 2.1).toFixed(1)), median: Number((baseWt - 0.4).toFixed(1)), sd_pos2: Number((baseWt + 1.8).toFixed(1)) },
+        { age_months: child.age_months, sd_neg2: Number((baseWt - 1.8).toFixed(1)), median: Number(baseWt.toFixed(1)), sd_pos2: Number((baseWt + 2.2).toFixed(1)) },
+      ],
+      height_reference_curve: [
+        { age_months: Math.max(1, child.age_months - 6), sd_neg2: Number((baseHt - 6.5).toFixed(1)), median: Number((baseHt - 2.5).toFixed(1)), sd_pos2: Number((baseHt + 2.5).toFixed(1)) },
+        { age_months: Math.max(1, child.age_months - 3), sd_neg2: Number((baseHt - 5.2).toFixed(1)), median: Number((baseHt - 1.2).toFixed(1)), sd_pos2: Number((baseHt + 3.8).toFixed(1)) },
+        { age_months: child.age_months, sd_neg2: Number((baseHt - 4.0).toFixed(1)), median: Number(baseHt.toFixed(1)), sd_pos2: Number((baseHt + 4.8).toFixed(1)) },
+      ],
+    } as T;
+  }
+
+  if (pathname === "/growth/measurements" && method === "POST") {
+    const childId = Number(body.child_id);
+    const child = state.children.find((c) => c.id === childId);
+    if (!child) throw new Error("Child not found");
+    const wt = Number(body.weight_kg);
+    const ht = Number(body.height_cm);
+    const measDate = String(body.measurement_date || new Date().toISOString().slice(0, 10));
+    const waz = Number(((wt - (child.age_months * 0.21 + 4.2)) / 1.8).toFixed(2));
+    const status = waz < -3 ? "severe_underweight" : waz < -2 ? "moderate_underweight" : "normal";
+
+    const newMeas: GrowthMeasurement = {
+      id: Date.now(),
+      child_id: childId,
+      measurement_date: measDate,
+      age_months: child.age_months,
+      height_cm: ht,
+      weight_kg: wt,
+      measurement_method: (body.measurement_method as "recumbent_length" | "standing_height") || "standing_height",
+      measurement_context: String(body.measurement_context || "routine_monthly"),
+      recorded_by_name: "Demo User",
+      assessment: {
+        id: Date.now(),
+        reference_standard: child.age_months <= 60 ? "WHO Child Growth Standards (2006)" : "WHO Growth Reference (2007)",
+        waz,
+        haz: child.latest_haz ?? -0.4,
+        whz: child.age_months <= 60 ? waz : null,
+        baz: waz,
+        waz_status: status,
+        haz_status: "normal",
+        whz_status: status,
+        baz_status: status,
+        overall_status: status,
+        calculation_notes: "Evaluated in Demo Mode.",
+        explanation: `Weight ${wt} kg & Height ${ht} cm evaluated against WHO reference.`,
+        recommended_action: status === "normal" ? "Continue routine monthly monitoring." : "Schedule caregiver follow-up.",
+        disclaimer: "Screening decision support only.",
+      },
+    };
+    state.measurementsByChild[childId] = [...(state.measurementsByChild[childId] || []), newMeas];
+    child.latest_weight_kg = wt;
+    child.latest_height_cm = ht;
+    child.latest_measurement_date = measDate;
+    child.latest_waz = waz;
+    child.latest_growth_status = status;
+    saveState(state);
+    return newMeas as T;
+  }
+
+  // Nutrition endpoints
+  const nutChildMatch = pathname.match(/^\/nutrition\/children\/(\d+)$/);
+  if (nutChildMatch && method === "GET") {
+    const childId = Number(nutChildMatch[1]);
+    return { assessments: state.nutritionByChild[childId] || [] } as T;
+  }
+
+  if (pathname === "/nutrition/assessments" && method === "POST") {
+    const childId = Number(body.child_id);
+    const child = state.children.find((c) => c.id === childId);
+    if (!child) throw new Error("Child not found");
+    const groups = [
+      body.consumes_pulses,
+      body.consumes_greens,
+      body.consumes_milk_curd,
+      body.consumes_fruits,
+      body.consumes_eggs,
+      body.consumes_millets,
+    ].filter(Boolean).length;
+    const meals = Number(body.meals_per_day || 3);
+    const riskLevel: "low" | "moderate" | "high" =
+      groups <= 2 || meals <= 2 ? "high" : groups <= 4 ? "moderate" : "low";
+
+    const assessment: NutritionAssessment = {
+      id: Date.now(),
+      child_id: childId,
+      child_uid: child.child_uid,
+      child_name: child.full_name,
+      centre_name: child.centre_name,
+      assessment_date: new Date().toISOString().slice(0, 10),
+      dietary_diversity_score: groups,
+      meals_per_day: meals,
+      consumes_pulses: Boolean(body.consumes_pulses),
+      consumes_greens: Boolean(body.consumes_greens),
+      consumes_milk_curd: Boolean(body.consumes_milk_curd),
+      consumes_fruits: Boolean(body.consumes_fruits),
+      consumes_eggs: Boolean(body.consumes_eggs),
+      consumes_millets: Boolean(body.consumes_millets),
+      dietary_notes: String(body.dietary_notes || ""),
+      risk_level: riskLevel,
+      triggered_rules: [],
+      explanation_items: [
+        {
+          rule_id: `NUT-${riskLevel.toUpperCase()}`,
+          indicator: `Dietary Diversity ${groups}/6 Food Groups (${meals} meals/day)`,
+          input_used: `Pulses: ${Boolean(body.consumes_pulses)}, Greens: ${Boolean(body.consumes_greens)}, Milk/Curd: ${Boolean(body.consumes_milk_curd)}, Fruits: ${Boolean(body.consumes_fruits)}, Eggs: ${Boolean(body.consumes_eggs)}, Millets: ${Boolean(body.consumes_millets)}`,
+          reference: "ICMR-NIN Dietary Guidelines & WHO IYCF",
+          reason:
+            riskLevel === "high"
+              ? "Low food-group diversity (<3/6) or insufficient meal frequency increases undernutrition risk."
+              : riskLevel === "moderate"
+              ? "Some micronutrient-rich food groups are missing from regular intake."
+              : "Child consumes a balanced mix of energy, protein, and micronutrient food groups.",
+          next_step:
+            riskLevel === "low"
+              ? "Maintain current dietary diversity."
+              : "Use the Smart Meal Planner below to add missing food groups.",
+          certainty: "Deterministic Rule Match",
+        },
+      ],
+      recommendations: [
+        "Include dal/pulses and seasonal green leafy vegetables in daily meals.",
+        "Add locally available millets (ragi/jowar) and seasonal fruits 3–4 times weekly.",
+      ],
+      education_points: [
+        "Wash hands before feeding and serve freshly cooked warm meals.",
+        "Avoid packaged sugary snacks between meals.",
+      ],
+    };
+    state.nutritionByChild[childId] = [assessment, ...(state.nutritionByChild[childId] || [])];
+    child.latest_nutrition_risk = riskLevel;
+    saveState(state);
+    return assessment as T;
+  }
+
+  // Anemia endpoints
+  const anemiaChildMatch = pathname.match(/^\/anemia\/children\/(\d+)$/);
+  if (anemiaChildMatch && method === "GET") {
+    const childId = Number(anemiaChildMatch[1]);
+    return { screenings: state.anemiaByChild[childId] || [] } as T;
+  }
+
+  if (pathname === "/anemia/screenings" && method === "POST") {
+    const childId = Number(body.child_id);
+    const child = state.children.find((c) => c.id === childId);
+    if (!child) throw new Error("Child not found");
+    const hb = Number(body.hemoglobin_value || 11.2);
+    const status = hb < 8 ? "severe_anemia" : hb < 10 ? "moderate_anemia" : hb < 11 ? "mild_anemia" : "normal";
+    const screening: AnemiaScreening = {
+      id: Date.now(),
+      child_id: childId,
+      child_uid: child.child_uid,
+      child_name: child.full_name,
+      centre_name: child.centre_name,
+      screening_date: String(body.screening_date || new Date().toISOString().slice(0, 10)),
+      hemoglobin_value: hb,
+      unit: String(body.unit || "g/dL"),
+      normalized_hb_g_dl: hb,
+      altitude_meters: 45,
+      altitude_adjusted_hb_g_dl: hb,
+      testing_method: String(body.testing_method || "hemocue"),
+      threshold_used: "WHO 2024 Age-Specific Cutoff",
+      reference_standard: "WHO Guideline on Haemoglobin Cutoffs (2024)",
+      screening_status: status,
+      verification_status: "verified",
+      recommended_follow_up:
+        status === "normal"
+          ? "Routine annual screening."
+          : "Refer to Medical Officer at PHC for clinical confirmation.",
+      recorded_by_name: "Dr. Meera Patra",
+    };
+    state.anemiaByChild[childId] = [screening, ...(state.anemiaByChild[childId] || [])];
+    child.latest_hb_g_dl = hb;
+    child.latest_anemia_status = status;
+    saveState(state);
+    return screening as T;
+  }
+
+  // Alerts & Follow-ups & Notifications
+  if (pathname === "/alerts" && method === "GET") {
+    return { items: state.alerts } as T;
+  }
+  const alertPatchMatch = pathname.match(/^\/alerts\/(\d+)$/);
+  if (alertPatchMatch && method === "PATCH") {
+    const alertId = Number(alertPatchMatch[1]);
+    const item = state.alerts.find((a) => a.id === alertId);
+    if (item && body.status) {
+      item.status = body.status as AlertItem["status"];
+      saveState(state);
+    }
+    return item as T;
+  }
+
+  if (pathname === "/follow-ups" && method === "GET") {
+    return { items: state.followUps } as T;
+  }
+  if (pathname === "/follow-ups" && method === "POST") {
+    const child = state.children.find((c) => c.id === Number(body.child_id)) || state.children[0];
+    const newFu: FollowUpItem = {
+      id: Date.now(),
+      child_id: child.id,
+      child_uid: child.child_uid,
+      child_name: child.full_name,
+      centre_name: child.centre_name,
+      alert_id: body.alert_id ? Number(body.alert_id) : null,
+      assigned_to_user_id: 2,
+      assigned_to_name: "Ananya Behera",
+      scheduled_date: String(body.scheduled_date || new Date().toISOString().slice(0, 10)),
+      is_overdue: false,
+      status: "scheduled",
+      priority: (body.priority as FollowUpItem["priority"]) || "medium",
+      action_plan: String(body.action_plan || "Caregiver counselling & growth re-check"),
+      notes: String(body.notes || ""),
+      outcome: "",
+      history: [{ timestamp: new Date().toISOString(), actor: "Demo User", event: "Created", status: "scheduled" }],
+    };
+    state.followUps.unshift(newFu);
+    saveState(state);
+    return newFu as T;
+  }
+  const fuPatchMatch = pathname.match(/^\/follow-ups\/(\d+)$/);
+  if (fuPatchMatch && method === "PATCH") {
+    const fuId = Number(fuPatchMatch[1]);
+    const item = state.followUps.find((f) => f.id === fuId);
+    if (item) {
+      if (body.status) item.status = body.status as FollowUpItem["status"];
+      if (body.outcome !== undefined) item.outcome = String(body.outcome);
+      if (body.notes !== undefined) item.notes = String(body.notes);
+      saveState(state);
+    }
+    return item as T;
+  }
+
+  if (pathname === "/notifications" && method === "GET") {
+    return { items: state.notifications, unread_count: state.notifications.filter((n) => !n.is_read).length } as T;
+  }
+  if (pathname === "/notifications/read-all" && method === "POST") {
+    state.notifications.forEach((n) => (n.is_read = true));
+    saveState(state);
+    return { status: "ok" } as T;
+  }
+
+  // Dashboard analytics
+  if (pathname === "/analytics/dashboard" && method === "GET") {
+    const total = state.children.length;
+    const monitoredMonth = state.children.filter((c) => Boolean(c.latest_measurement_date)).length;
+    const attentionChildren = state.children.filter(
+      (c) => c.monitoring_status !== "active" || c.latest_nutrition_risk === "high"
+    );
+    const lowCount = state.children.filter((c) => c.latest_nutrition_risk === "low").length;
+    const modCount = state.children.filter((c) => c.latest_nutrition_risk === "moderate").length;
+    const highCount = state.children.filter((c) => c.latest_nutrition_risk === "high").length;
+    const pendCount = Math.max(0, total - lowCount - modCount - highCount);
+
+    return {
+      kpis: {
+        total_registered_children: total,
+        children_monitored_this_month: monitoredMonth,
+        children_requiring_followup: attentionChildren.length,
+        growth_assessments_completed: monitoredMonth * 2,
+        nutrition_assessments_completed: lowCount + modCount + highCount,
+        pending_assessments: pendCount,
+        follow_ups_due: state.followUps.filter((f) => f.status !== "completed").length,
+      },
+      charts: {
+        monthly_growth_activity: [
+          { month: "Jun", measurements: 18, flagged: 4 },
+          { month: "Jul", measurements: 21, flagged: 5 },
+          { month: "Aug", measurements: 24, flagged: 4 },
+          { month: "Sep", measurements: 27, flagged: 3 },
+          { month: "Oct", measurements: 30, flagged: 4 },
+          { month: "Nov", measurements: monitoredMonth * 2, flagged: attentionChildren.length },
+        ],
+        nutrition_risk_distribution: [
+          { name: "Low Risk", value: lowCount, key: "low" },
+          { name: "Moderate Risk", value: modCount, key: "moderate" },
+          { name: "High Risk", value: highCount, key: "high" },
+          ...(pendCount > 0 ? [{ name: "Pending", value: pendCount, key: "pending" }] : []),
+        ],
+        age_group_distribution: [
+          { age_group: "0-2 yrs", children: state.children.filter((c) => c.age_months < 24).length },
+          { age_group: "2-5 yrs", children: state.children.filter((c) => c.age_months >= 24 && c.age_months < 60).length },
+          { age_group: "6-10 yrs", children: state.children.filter((c) => c.age_months >= 60 && c.age_months < 120).length },
+          { age_group: "10+ yrs", children: state.children.filter((c) => c.age_months >= 120).length },
+        ],
+        assessment_completion_rate: [
+          { module: "Growth", completed: monitoredMonth, pending: total - monitoredMonth, rate: Math.round((monitoredMonth / Math.max(1, total)) * 100) },
+          { module: "Nutrition", completed: lowCount + modCount + highCount, pending: pendCount, rate: Math.round(((lowCount + modCount + highCount) / Math.max(1, total)) * 100) },
+          { module: "Anemia", completed: state.children.filter((c) => c.latest_hb_g_dl !== null).length, pending: state.children.filter((c) => c.latest_hb_g_dl === null).length, rate: 90 },
+        ],
+        followup_status: [
+          { status: "Scheduled", count: state.followUps.filter((f) => f.status === "scheduled").length },
+          { status: "In Progress", count: state.followUps.filter((f) => f.status === "in_progress").length },
+          { status: "Completed", count: state.followUps.filter((f) => f.status === "completed").length },
+        ],
+        centre_overview: DEMO_CENTRES.map((ct) => {
+          const ctKids = state.children.filter((c) => c.centre_id === ct.id);
+          return {
+            centre: ct.name,
+            registered: ctKids.length,
+            monitored_month: ctKids.filter((c) => Boolean(c.latest_measurement_date)).length,
+            attention: ctKids.filter((c) => c.monitoring_status !== "active").length,
+          };
+        }),
+      },
+      children_needing_attention: attentionChildren.map((c) => ({
+        child_id: c.id,
+        child_uid: c.child_uid,
+        child_name: c.full_name,
+        centre: c.centre_name,
+        flagged_assessment: c.latest_growth_status !== "normal" ? "Growth & Nutrition" : "Anemia Screening",
+        reason:
+          c.latest_growth_status !== "normal"
+            ? `${c.latest_growth_status.replace(/_/g, " ")} (WAZ: ${c.latest_waz ?? "—"})`
+            : `Hemoglobin ${c.latest_hb_g_dl} g/dL (${c.latest_anemia_status.replace(/_/g, " ")})`,
+        priority: c.latest_nutrition_risk === "high" ? "high" : "medium",
+        recommended_next_action: "Review profile & complete scheduled follow-up.",
+      })),
+      recent_activity: [
+        {
+          id: 1,
+          child_id: 1,
+          action: "growth_measurement_recorded",
+          entity_type: "growth",
+          actor_name: "Ananya Behera",
+          details: { child: "Aarav Pradhan" },
+          created_at: "2026-11-19T09:15:00Z",
+        },
+        {
+          id: 2,
+          child_id: 6,
+          action: "anemia_screening_logged",
+          entity_type: "anemia",
+          actor_name: "Dr. Meera Patra",
+          details: { child: "Subhalaxmi Panda" },
+          created_at: "2026-11-18T14:20:00Z",
+        },
+      ],
+    } as T;
+  }
+
+  // Community insights
+  if (pathname === "/analytics/community" && method === "GET") {
+    return {
+      centre_coverage: DEMO_CENTRES.map((ct) => {
+        const kids = state.children.filter((c) => c.centre_id === ct.id);
+        return {
+          centre_name: ct.name,
+          district: ct.district,
+          total_children: kids.length,
+          monitored_pct: kids.length ? 100 : 0,
+          nutrition_flags: kids.filter((c) => c.latest_nutrition_risk !== "low").length,
+          anemia_flags: kids.filter((c) => c.latest_anemia_status !== "normal" && c.latest_anemia_status !== "not_screened").length,
+        };
+      }),
+      age_group_risk: [
+        { age_group: "0-2 yrs", low: 1, moderate: 1, high: 0 },
+        { age_group: "2-5 yrs", low: 2, moderate: 0, high: 2 },
+        { age_group: "6-10 yrs", low: 2, moderate: 1, high: 0 },
+        { age_group: "10+ yrs", low: 0, moderate: 1, high: 0 },
+      ],
+      dietary_diversity_summary: {
+        average_score: 4.1,
+        adequate_pct: 60,
+      },
+      anemia_prevalence: {
+        screened_count: 9,
+        flagged_count: 4,
+      },
+      privacy_note: "All community insights are strictly aggregated with zero child-level PII.",
+    } as T;
+  }
+
+  if (pathname === "/analytics/reset-demo" && method === "POST") {
+    const fresh = makeInitialState();
+    saveState(fresh);
+    return { status: "ok", message: "Demo data reset to initial state." } as T;
+  }
+
+  if (pathname === "/sync/batch" && method === "POST") {
+    const mutations = (body.mutations as Array<{ client_mutation_id: string }>) || [];
+    return {
+      results: mutations.map((m) => ({
+        client_mutation_id: m.client_mutation_id,
+        status: "synced",
+      })),
+    } as T;
+  }
+
+  return {} as T;
+}
+
+export function generateDemoCsvReport(path: string): string {
+  const state = loadState();
+  const headers = [
+    "Child UID",
+    "Full Name",
+    "Age (Months)",
+    "Gender",
+    "Centre",
+    "District",
+    "Height (cm)",
+    "Weight (kg)",
+    "Growth Status",
+    "Nutrition Risk",
+    "Hemoglobin (g/dL)",
+    "Follow-up Status",
+  ];
+  let rows = state.children;
+  const childReportMatch = path.match(/^\/reports\/children\/(\d+)/);
+  if (childReportMatch) {
+    rows = rows.filter((c) => c.id === Number(childReportMatch[1]));
+  }
+  const lines = [
+    headers.join(","),
+    ...rows.map((c) =>
+      [
+        c.child_uid,
+        `"${c.full_name}"`,
+        c.age_months,
+        c.gender,
+        `"${c.centre_name}"`,
+        c.district,
+        c.latest_height_cm ?? "",
+        c.latest_weight_kg ?? "",
+        c.latest_growth_status,
+        c.latest_nutrition_risk,
+        c.latest_hb_g_dl ?? "",
+        c.follow_up_status,
+      ].join(",")
+    ),
+  ];
+  return lines.join("\n");
+}

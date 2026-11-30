@@ -488,6 +488,397 @@ def seed_database(db: Session) -> dict[str, int]:
         )
 
     db.commit()
+
+    # =========================================================================
+    # PHASE 2 — Enhanced seed: 13 additional children + richer data
+    # Guard: only run if we have fewer than 35 children in the DB.
+    # =========================================================================
+    if db.query(Child).count() < 35:
+        # Need to reload user / centre references that were flushed above
+        # (they already have IDs because the first commit happened above).
+
+        # -- 13 new fictional children --
+        # Format: (name, age_months_now, gender, centre, guardian_name, g_rel,
+        #          diet_pref, allergies, profile_type, hb_val)
+        # profile_type: 'normal','moderate_uw','severe_stunt','wasting_risk','overweight'
+        new_children = [
+            # --- Newborns / very young infants (3-6 months) ---
+            ("Tanishka Behera",   4,  "female", awc_balipatna, "Sunita Behera",    "Mother", "vegetarian",    "None reported",        "normal",       14.2),
+            ("Omkar Sahu",        5,  "male",   awc_niali,     "Basanti Sahu",     "Mother", "vegetarian",    "None reported",        "moderate_uw",   9.8),
+            # --- Toddlers (12-24 months) ---
+            ("Lipsa Mohapatra",  13,  "female", awc_balipatna, "Priyanka Mohapatra","Mother","eggetarian",   "None reported",        "severe_stunt",  8.5),
+            ("Bibhuti Panigrahi",20,  "male",   awc_niali,     "Manorama Panigrahi","Mother","non_vegetarian","None reported",       "wasting_risk",  9.2),
+            ("Sanjukta Das",     24,  "female", awc_balipatna, "Jyotsna Das",      "Mother", "vegetarian",    "Lactose intolerance",  "normal",       11.6),
+            # --- Preschoolers (3-5 years) ---
+            ("Rudra Pradhan",    38,  "male",   awc_niali,     "Jagannath Pradhan","Father", "eggetarian",   "None reported",        "moderate_uw",   9.9),
+            ("Mitalee Sethi",    43,  "female", awc_balipatna, "Kasturi Sethi",    "Mother", "vegetarian",    "None reported",        "normal",       12.0),
+            ("Yashashwi Barik",  52,  "male",   awc_niali,     "Pradeep Barik",    "Father", "non_vegetarian","None reported",        "overweight",   13.4),
+            # --- School-age (6-12 years) ---
+            ("Supriya Jena",     78,  "female", sch_jatni,     "Debasish Jena",    "Father", "vegetarian",    "None reported",        "normal",       11.5),
+            ("Prakash Rout",     90,  "male",   sch_pipili,    "Nilamani Rout",    "Father", "non_vegetarian","None reported",        "severe_stunt",  9.5),
+            ("Srishti Panda",   102,  "female", sch_jatni,     "Laxmidhar Panda",  "Father", "eggetarian",   "None reported",        "moderate_uw",  10.0),
+            ("Abhijit Mohanty", 120,  "male",   sch_pipili,    "Sudhir Mohanty",   "Father", "non_vegetarian","None reported",        "wasting_risk",  9.7),
+            ("Rishika Sahoo",   144,  "female", sch_jatni,     "Rasmita Sahoo",    "Mother", "vegetarian",    "None reported",        "normal",       11.8),
+        ]
+
+        existing_count = db.query(Child).count()
+
+        for n_idx, (name, age_m_now, gender, centre, g_name, g_rel, diet_pref, allergies, ptype, hb_val) in enumerate(new_children, start=existing_count + 1):
+            dob = today - timedelta(days=int(round(age_m_now * 30.4375)))
+            reg_date = today - timedelta(days=200)
+
+            guardian = Guardian(
+                full_name=g_name,
+                relationship_to_child=g_rel,
+                phone=f"+91-900003{n_idx:04d}",
+                village=centre.village,
+                district=centre.district,
+            )
+            db.add(guardian)
+            db.flush()
+
+            child = Child(
+                child_uid=f"PP-{today.year}-{n_idx:04d}",
+                full_name=name,
+                date_of_birth=dob,
+                gender=gender,
+                guardian_id=guardian.id,
+                centre_id=centre.id,
+                institution_id=centre.institution_id,
+                village=centre.village,
+                district=centre.district,
+                registration_date=reg_date,
+                consent_given=True,
+                consent_recorded_by=u_aww.full_name if centre.centre_type == "anganwadi" else u_school.full_name,
+                dietary_preference=diet_pref,
+                food_allergies=allergies,
+                initial_notes="Enhanced demo — Phase 2 fictional record for hackathon.",
+                monitoring_status="active",
+                created_by=u_aww.id if centre.centre_type == "anganwadi" else u_school.id,
+            )
+            db.add(child)
+            db.flush()
+
+            # --- Richer growth history: 8-12 monthly measurements ---
+            # Vary the measurement count per child so data looks organic
+            if ptype == "normal":
+                n_visits = 10
+            elif ptype in ("moderate_uw", "overweight"):
+                n_visits = 9
+            elif ptype == "severe_stunt":
+                n_visits = 12   # More data points for high-risk children
+            else:  # wasting_risk
+                n_visits = 8
+
+            # Clamp visit count so we don't go beyond the child's age in months
+            n_visits = min(n_visits, max(2, age_m_now - 1))
+
+            # Spread visits evenly across the last n_visits months
+            visit_days_ago = [int(round((n_visits - i) * 30.5)) for i in range(n_visits)]
+
+            latest_ga_dict = None
+            latest_ga_obj = None
+
+            for step_i, days_ago in enumerate(visit_days_ago):
+                m_date = today - timedelta(days=days_ago)
+                age_at_m = max(1, int(round((m_date - dob).days / 30.4375)))
+
+                h_cm, w_kg = _synth_measurements_for_age(age_at_m, gender, ptype)
+
+                # Trajectory logic
+                if ptype in ("moderate_uw", "wasting_risk"):
+                    # Improving trajectory — small weight gain each visit
+                    w_kg = round(w_kg + step_i * 0.08, 1)
+                elif ptype == "severe_stunt":
+                    # Plateau / stagnation — height barely changes, slight wt gain
+                    h_cm = round(h_cm + step_i * 0.1, 1)
+                    w_kg = round(w_kg + step_i * 0.05, 1)
+                elif ptype == "overweight":
+                    # Gradual weight increase
+                    w_kg = round(w_kg + step_i * 0.12, 1)
+                else:
+                    # Normal healthy growth
+                    h_cm = round(h_cm + step_i * 0.3, 1)
+                    w_kg = round(w_kg + step_i * 0.1, 1)
+
+                age_days_m = (m_date - dob).days
+                # Use recumbent_length under 2 years, standing_height thereafter
+                method = "recumbent_length" if age_days_m < 731 else "standing_height"
+
+                calc = evaluate_growth_measurement(
+                    dob=dob,
+                    measurement_date=m_date,
+                    gender=gender,
+                    height_cm=h_cm,
+                    weight_kg=w_kg,
+                    measurement_method=method,
+                )
+
+                recorder = u_aww if centre.centre_type == "anganwadi" else u_school
+                ctx = "routine_monthly" if step_i < n_visits - 2 else ("follow_up" if step_i == n_visits - 2 else "special_camp")
+                meas = GrowthMeasurement(
+                    child_id=child.id,
+                    measurement_date=m_date,
+                    age_months=calc.age_months,
+                    height_cm=h_cm,
+                    weight_kg=w_kg,
+                    measurement_method=method,
+                    measurement_context=ctx,
+                    recorded_by_user_id=recorder.id,
+                )
+                db.add(meas)
+                db.flush()
+
+                ga = GrowthAssessment(
+                    measurement_id=meas.id,
+                    child_id=child.id,
+                    assessment_date=m_date,
+                    reference_standard=calc.reference_standard,
+                    waz=calc.waz,
+                    haz=calc.haz,
+                    whz=calc.whz,
+                    baz=calc.baz,
+                    waz_status=calc.waz_status,
+                    haz_status=calc.haz_status,
+                    whz_status=calc.whz_status,
+                    baz_status=calc.baz_status,
+                    overall_status=calc.overall_status,
+                    calculation_notes=calc.calculation_notes,
+                    explanation=calc.explanation,
+                    recommended_action=calc.recommended_action,
+                    disclaimer=calc.disclaimer,
+                )
+                db.add(ga)
+                db.flush()
+                latest_ga_obj = ga
+                latest_ga_dict = {
+                    "waz": ga.waz,
+                    "haz": ga.haz,
+                    "whz": ga.whz,
+                    "baz": ga.baz,
+                    "reference_standard": ga.reference_standard,
+                }
+
+            # --- Anemia screenings (all 13 new children get screened) ---
+            latest_hb_dict = None
+            # For school-age girls add an additional historical screening
+            extra_screening_dates = []
+            if age_m_now >= 72 and gender == "female":
+                extra_screening_dates = [today - timedelta(days=90)]
+
+            all_screening_dates = extra_screening_dates + [today - timedelta(days=8 + (n_idx % 15))]
+
+            for sc_date in all_screening_dates:
+                sc_age_m = round((sc_date - dob).days / 30.4375, 1)
+                # Slight improvement in Hb on second screening for realism
+                sc_hb = hb_val if sc_date == all_screening_dates[-1] else round(hb_val - 0.3, 1)
+                sc_hb = max(sc_hb, 6.0)  # floor
+
+                hb_eval = evaluate_anemia_screening(
+                    age_months=sc_age_m,
+                    gender=gender,
+                    hemoglobin_value=sc_hb,
+                    unit="g/dL",
+                    altitude_meters=centre.altitude_meters,
+                )
+                screening = AnemiaScreening(
+                    child_id=child.id,
+                    screening_date=sc_date,
+                    hemoglobin_value=sc_hb,
+                    unit="g/dL",
+                    normalized_hb_g_dl=hb_eval.normalized_hb_g_dl,
+                    altitude_meters=centre.altitude_meters,
+                    altitude_adjusted_hb_g_dl=hb_eval.altitude_adjusted_hb_g_dl,
+                    testing_method="hemocue" if n_idx % 2 == 0 else "digital_hemoglobinometer",
+                    threshold_used=hb_eval.threshold_used,
+                    reference_standard=hb_eval.reference_standard,
+                    screening_status=hb_eval.screening_status,
+                    verification_status="verified_by_clinician",
+                    recommended_follow_up=hb_eval.recommended_follow_up,
+                    notes="Routine RBSK / Anemia Mukt Bharat camp screening.",
+                    recorded_by_user_id=u_health.id,
+                )
+                db.add(screening)
+                db.flush()
+                # Keep latest for downstream use
+                if sc_date == all_screening_dates[-1]:
+                    latest_hb_dict = {
+                        "screening_status": screening.screening_status,
+                        "altitude_adjusted_hb_g_dl": screening.altitude_adjusted_hb_g_dl,
+                        "threshold_used": screening.threshold_used,
+                    }
+
+            # --- Nutrition assessments (all 13 new children) ---
+            is_risk = ptype != "normal"
+            nut_res = evaluate_nutrition_intelligence(
+                age_months=float(age_m_now),
+                dietary_preference=diet_pref,
+                food_allergies=allergies,
+                meals_per_day=2 if ptype in ("severe_stunt", "wasting_risk") else (3 if is_risk else 4),
+                consumes_pulses=True,
+                consumes_greens=not is_risk,
+                consumes_milk_curd=(not is_risk) and ("lactose" not in allergies.lower()),
+                consumes_fruits=not is_risk,
+                consumes_eggs=(diet_pref != "vegetarian" and not is_risk),
+                consumes_millets=(n_idx % 3 == 0),
+                latest_growth=latest_ga_dict,
+                latest_anemia=latest_hb_dict,
+                dietary_notes="Poshan Pakhwada Phase 2 review — enhanced demo." if is_risk else "",
+            )
+            na = NutritionAssessment(
+                child_id=child.id,
+                growth_assessment_id=latest_ga_obj.id if latest_ga_obj else None,
+                assessment_date=today - timedelta(days=3),
+                dietary_diversity_score=nut_res.dietary_diversity_score,
+                meals_per_day=2 if ptype in ("severe_stunt", "wasting_risk") else (3 if is_risk else 4),
+                consumes_pulses=True,
+                consumes_greens=not is_risk,
+                consumes_milk_curd=(not is_risk) and ("lactose" not in allergies.lower()),
+                consumes_fruits=not is_risk,
+                consumes_eggs=(diet_pref != "vegetarian" and not is_risk),
+                consumes_millets=(n_idx % 3 == 0),
+                dietary_notes="Phase 2 enhanced demo assessment.",
+                risk_level=nut_res.risk_level,
+                triggered_rules=nut_res.triggered_rules,
+                explanation_items=nut_res.explanation_items,
+                recommendations=nut_res.recommendations,
+                education_points=nut_res.education_points,
+                reference_sources=nut_res.reference_sources,
+                assessed_by_user_id=u_aww.id if centre.centre_type == "anganwadi" else u_health.id,
+            )
+            db.add(na)
+            db.flush()
+
+            # --- Alerts + follow-ups for at-risk children ---
+            if latest_ga_obj and latest_ga_obj.overall_status in ("severe_concern", "moderate_concern"):
+                prio = "high" if latest_ga_obj.overall_status == "severe_concern" else "medium"
+                alert = create_alert_if_needed(
+                    db,
+                    child=child,
+                    category="growth_assessment_required",
+                    priority=prio,
+                    title="Severe Growth Indicator Flagged" if prio == "high" else "Growth Monitoring Flag",
+                    reason=latest_ga_obj.explanation,
+                    rule_reference=latest_ga_obj.reference_standard,
+                    recommended_action=latest_ga_obj.recommended_action,
+                    source_type="growth_assessment",
+                    source_id=latest_ga_obj.id,
+                    assigned_to_user_id=u_health.id if prio == "high" else (u_aww.id if centre.centre_type == "anganwadi" else u_school.id),
+                )
+                fu_statuses = ["scheduled", "in_progress", "pending", "completed", "referred"]
+                fu_status = fu_statuses[n_idx % len(fu_statuses)]
+                sched = today - timedelta(days=2) if fu_status == "pending" else today + timedelta(days=(n_idx % 7) + 1)
+                fu = FollowUp(
+                    child_id=child.id,
+                    alert_id=alert.id,
+                    assigned_to_user_id=u_aww.id if centre.centre_type == "anganwadi" else u_school.id,
+                    scheduled_date=sched,
+                    status=fu_status,
+                    priority=prio,
+                    action_plan=latest_ga_obj.recommended_action,
+                    notes="Home visit & caregiver counselling initiated." if fu_status != "pending" else "Awaiting scheduled home visit.",
+                    outcome="Caregiver counselled on ragi-dal diet; repeat weight scheduled." if fu_status == "completed" else "",
+                    history=[{"timestamp": today.isoformat(), "actor": u_health.full_name, "event": f"Phase 2 seeded status: {fu_status}", "status": fu_status}],
+                )
+                db.add(fu)
+                if fu_status in ("completed", "referred"):
+                    alert.status = "resolved"
+                    child.monitoring_status = "active"
+                else:
+                    child.monitoring_status = "under_follow_up"
+
+            if latest_hb_dict and latest_hb_dict["screening_status"] != "within_reference":
+                prio = "high" if latest_hb_dict["screening_status"] in ("severe_concern", "moderate_concern") else "medium"
+                create_alert_if_needed(
+                    db,
+                    child=child,
+                    category="screening_result_requiring_review",
+                    priority=prio,
+                    title="Hemoglobin Screening Requires Review",
+                    reason=f"Adjusted Hb {latest_hb_dict['altitude_adjusted_hb_g_dl']} g/dL below WHO 2024 cutoff.",
+                    rule_reference="WHO 2024 Haemoglobin Cutoffs",
+                    recommended_action="Medical officer review and confirmatory lab check; promote iron + Vitamin C foods.",
+                    source_type="anemia_screening",
+                    source_id=n_idx,
+                    assigned_to_user_id=u_health.id,
+                )
+
+            # --- Richer Activity Log entries ---
+            recorder_id = u_aww.id if centre.centre_type == "anganwadi" else u_school.id
+
+            # Child registration event
+            db.add(ActivityLog(
+                actor_user_id=recorder_id,
+                child_id=child.id,
+                action="CHILD_REGISTERED",
+                entity_type="child",
+                entity_id=child.id,
+                details={"child_uid": child.child_uid, "centre": centre.name, "phase": "enhanced_demo"},
+            ))
+
+            # Home visit event (5-7 weeks ago)
+            db.add(ActivityLog(
+                actor_user_id=recorder_id,
+                child_id=child.id,
+                action="HOME_VISIT_CONDUCTED",
+                entity_type="child",
+                entity_id=child.id,
+                details={
+                    "visit_date": (today - timedelta(days=38 + n_idx % 10)).isoformat(),
+                    "findings": "Child present; diet counselling provided to caregiver.",
+                    "conducted_by": u_aww.full_name if centre.centre_type == "anganwadi" else u_school.full_name,
+                },
+            ))
+
+            # Parent counselling session (3 weeks ago)
+            db.add(ActivityLog(
+                actor_user_id=recorder_id,
+                child_id=child.id,
+                action="PARENT_COUNSELLING_SESSION",
+                entity_type="child",
+                entity_id=child.id,
+                details={
+                    "session_date": (today - timedelta(days=21)).isoformat(),
+                    "topics_covered": ["Dietary diversity", "Breastfeeding practices", "Handwashing & hygiene"],
+                    "attendees": [g_name],
+                },
+            ))
+
+            # THR distribution event for high-risk / anganwadi children
+            if centre.centre_type == "anganwadi" or ptype in ("severe_stunt", "wasting_risk", "moderate_uw"):
+                db.add(ActivityLog(
+                    actor_user_id=u_aww.id,
+                    child_id=child.id,
+                    action="THR_DISTRIBUTION",
+                    entity_type="child",
+                    entity_id=child.id,
+                    details={
+                        "distribution_date": (today - timedelta(days=14)).isoformat(),
+                        "ration_type": "Fortified Take-Home Ration (THR) — Ragi Ladoo + Groundnut Chikki",
+                        "quantity_kg": 3.0,
+                        "received_by": g_name,
+                    },
+                ))
+
+            # PHC referral for severe / high-risk cases
+            if ptype == "severe_stunt" or (latest_hb_dict and latest_hb_dict["screening_status"] in ("severe_concern", "moderate_concern")):
+                db.add(ActivityLog(
+                    actor_user_id=u_health.id,
+                    child_id=child.id,
+                    action="PHC_REFERRAL_ISSUED",
+                    entity_type="child",
+                    entity_id=child.id,
+                    details={
+                        "referral_date": (today - timedelta(days=10)).isoformat(),
+                        "referred_to": "Niali Community Health & RBSK Hub",
+                        "reason": "Severe stunting / low haemoglobin requiring clinical review",
+                        "referred_by": u_health.full_name,
+                        "status": "pending_visit",
+                    },
+                ))
+
+        db.commit()
+
     return {
         "children": db.query(Child).count(),
         "measurements": db.query(GrowthMeasurement).count(),

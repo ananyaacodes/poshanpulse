@@ -2,6 +2,7 @@
 
 > **Tagline:** Every Child. Every Growth Milestone. Every Opportunity.  
 > **Problem ID:** TX-HLT-01 (TECHXPRESS Hackathon 2026)  
+> **Live Website:** [https://noorfatma160207-dotcom.github.io/poshanpulse/](https://noorfatma160207-dotcom.github.io/poshanpulse/)  
 > **Disclaimer:** POSHANPULSE is a hackathon screening and monitoring decision-support prototype. It is **not** a diagnostic medical device or a substitute for qualified clinical assessment.
 
 ## Key Capabilities

@@ -10,6 +10,7 @@ import {
   Droplets,
   FileBarChart2,
   Globe,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -43,7 +44,14 @@ export function AppShell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [quickSearch, setQuickSearch] = useState("");
 
-  const navItems = [
+  type NavItem = {
+    to: string;
+    label: string;
+    icon: React.ElementType;
+    roles?: string[];
+  };
+
+  const allNavItems: NavItem[] = [
     { to: "/app/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
     { to: "/app/children", label: t("nav.children"), icon: Users },
     { to: "/app/growth", label: t("nav.growth"), icon: Activity },
@@ -52,8 +60,19 @@ export function AppShell() {
     { to: "/app/alerts", label: t("nav.alerts"), icon: ClipboardList },
     { to: "/app/reports", label: t("nav.reports"), icon: FileBarChart2 },
     { to: "/app/community", label: t("nav.community"), icon: BarChart3 },
+    {
+      to: "/app/teacher",
+      label: "Class Overview",
+      icon: GraduationCap,
+      roles: ["administrator", "healthcare_professional", "school_staff"],
+    },
     { to: "/app/settings", label: t("nav.settings"), icon: Settings },
   ];
+
+  const navItems = allNavItems.filter(
+    (item) => !item.roles || (user?.role && item.roles.includes(user.role))
+  );
+
 
   const loadNotifications = () => {
     if (!isOnline) return;

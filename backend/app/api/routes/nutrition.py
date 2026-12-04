@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import ensure_child_access, get_current_user, require_roles, scope_children_query
+from app.assessments.local_nutrition_recommender import generate_local_nutrition_recommendations
 from app.assessments.nutrition_engine import evaluate_nutrition_intelligence
 from app.database.session import get_db
-from app.models.models import AnemiaScreening, Child, GrowthAssessment, NutritionAssessment, User
+from app.models.models import AnemiaScreening, Child, GrowthAssessment, GrowthMeasurement, NutritionAssessment, User
 from app.schemas.schemas import NutritionAssessmentCreate
 from app.services.alert_service import create_alert_if_needed, log_activity
 
@@ -221,3 +222,63 @@ def get_nutrition_overview(
                 "education_points": latest.education_points,
             })
     return {"items": items}
+
+
+@router.get("/children/{child_id}/recommendations")
+def get_local_nutrition_recommendations(
+    child_id: int,
+    lang: str = Query(default="en", pattern="^(en|hi|or)$"),
+    seed_offset: int = Query(default=0, ge=0, le=50),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate personalised, Odisha-local, allergy-safe food recommendations and daily/weekly meal plans."""
+    child = ensure_child_access(db, child_id, current_user)
+    age_months = round(max(0, (date.today() - child.date_of_birth).days) / 30.4375, 1)
+
+    latest_meas = (
+        db.query(GrowthMeasurement)
+        .filter(GrowthMeasurement.child_id == child.id)
+        .order_by(GrowthMeasurement.measurement_date.desc(), GrowthMeasurement.id.desc())
+        .first()
+    )
+    latest_growth = (
+        db.query(GrowthAssessment)
+        .filter(GrowthAssessment.measurement_id == latest_meas.id)
+        .first()
+        if latest_meas
+        else None
+    )
+    latest_nut = (
+        db.query(NutritionAssessment)
+        .filter(NutritionAssessment.child_id == child.id)
+        .order_by(NutritionAssessment.assessment_date.desc(), NutritionAssessment.id.desc())
+        .first()
+    )
+    latest_anemia = (
+        db.query(AnemiaScreening)
+        .filter(AnemiaScreening.child_id == child.id)
+        .order_by(AnemiaScreening.screening_date.desc(), AnemiaScreening.id.desc())
+        .first()
+    )
+
+    return generate_local_nutrition_recommendations(
+        child_id=child.id,
+        child_uid=child.child_uid,
+        full_name=child.full_name,
+        age_months=age_months,
+        gender=child.gender,
+        height_cm=latest_meas.height_cm if latest_meas else None,
+        weight_kg=latest_meas.weight_kg if latest_meas else None,
+        waz=latest_growth.waz if latest_growth else None,
+        haz=latest_growth.haz if latest_growth else None,
+        whz=latest_growth.whz if latest_growth else None,
+        baz=latest_growth.baz if latest_growth else None,
+        nutrition_risk=latest_nut.risk_level if latest_nut else "pending",
+        anemia_status=latest_anemia.screening_status if latest_anemia else "not_screened",
+        hb_g_dl=latest_anemia.altitude_adjusted_hb_g_dl if latest_anemia else None,
+        dietary_preference=child.dietary_preference,
+        food_allergies=child.food_allergies,
+        lang=lang,
+        seed_offset=seed_offset,
+    )

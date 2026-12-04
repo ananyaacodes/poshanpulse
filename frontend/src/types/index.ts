@@ -356,3 +356,88 @@ export interface MCPCard {
   created_at: string;
   updated_at: string;
 }
+
+export interface MCPVaccinationItem {
+  id: number;
+  vaccine_name: string;
+  dose_label: string;
+  due_date: string | null;
+  administered_date: string | null;
+  status: "completed" | "due" | "missed";
+  batch_number: string;
+  administered_by: string;
+  notes: string;
+  updated_at: string;
+}
+
+export interface MCPCheckupItem {
+  id: number;
+  checkup_date: string;
+  visit_type: "postnatal" | "routine_awc" | "rbsk_screening" | "phc_referral";
+  temperature_c: number | null;
+  findings: string;
+  counselling_given: string;
+  vitamin_a_given: boolean;
+  deworming_given: boolean;
+  recorded_by_name: string;
+  created_at: string;
+}
+
+export interface MCPDocumentItem {
+  id: number;
+  original_filename: string;
+  content_type: string;
+  file_size_bytes: number;
+  caption: string;
+  uploaded_at: string;
+  file_url: string;
+  /** Used in static GitHub Pages demo fallback */
+  data_url?: string;
+}
+
+export interface MCPCardPayload {
+  id: number;
+  child_id: number;
+  child_uid: string;
+  child_name: string;
+  date_of_birth: string;
+  gender: string;
+  centre_name: string;
+  centre_code: string;
+  village: string;
+  district: string;
+  mcp_card_number: string;
+  mother_name: string;
+  mother_age_years: number | null;
+  mother_blood_group: string;
+  mother_phone: string;
+  antenatal_visits_count: number;
+  tt_immunization_status: string;
+  maternal_hb_g_dl: number | null;
+  ifa_tablets_received: number;
+  maternal_risk_notes: string;
+  birth_weight_kg: number | null;
+  birth_length_cm: number | null;
+  gestational_age_weeks: number | null;
+  delivery_type: "normal" | "cesarean" | "assisted";
+  place_of_birth: string;
+  cry_at_birth: "immediate" | "delayed" | "resuscitation_needed";
+  early_breastfeeding_initiated: boolean;
+  counselling_notes: string;
+  created_at: string;
+  updated_at: string;
+  connected_summary: {
+    latest_measurement_date: string | null;
+    latest_height_cm: number | null;
+    latest_weight_kg: number | null;
+    latest_growth_status: string;
+    latest_waz: number | null;
+    latest_haz: number | null;
+    latest_nutrition_risk: string;
+    latest_anemia_status: string;
+    latest_hb_g_dl: number | null;
+  };
+  vaccinations: MCPVaccinationItem[];
+  checkups: MCPCheckupItem[];
+  documents: MCPDocumentItem[];
+}

@@ -31,7 +31,7 @@ from app.schemas.schemas import (
     AnonymousDonationCreate,
     MaternalBloodTestCreate,
     MCPCardCreate,
-    MCPCardUpdate,
+    MotherMCPCardUpdate,
     VaccinationCreate,
     VaccinationUpdate,
 )
@@ -383,7 +383,7 @@ def create_mcp_card(
 @router.patch("/mcp-cards/{card_id}")
 def update_mcp_card(
     card_id: int,
-    payload: MCPCardUpdate,
+    payload: MotherMCPCardUpdate,
     current_user: User = Depends(
         require_roles("administrator", "anganwadi_worker", "healthcare_professional")
     ),

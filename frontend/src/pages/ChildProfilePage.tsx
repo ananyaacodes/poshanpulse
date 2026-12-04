@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Activity,
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
   Download,
   Droplets,
   FileSpreadsheet,
+  HeartPulse,
   Printer,
   ShieldAlert,
   Syringe,
@@ -32,6 +33,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { DigitalMCPCard } from "@/components/DigitalMCPCard";
 import { Button, Card, Skeleton, StatusBadge, statusToTone } from "@/components/ui/primitives";
 import { useI18n } from "@/context/I18nContext";
 import { useToast } from "@/context/ToastContext";
@@ -62,10 +64,11 @@ interface ChildProfilePayload {
   }>;
 }
 
-type TabKey = "overview" | "growth" | "nutrition" | "anemia" | "followups" | "timeline";
+type TabKey = "overview" | "mcp" | "growth" | "nutrition" | "anemia" | "followups" | "timeline";
 
 const TAB_LIST: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: "overview", label: "Overview", icon: <User className="h-3.5 w-3.5" /> },
+  { key: "mcp", label: "Digital MCP Card", icon: <HeartPulse className="h-3.5 w-3.5" /> },
   { key: "growth", label: "Growth", icon: <Activity className="h-3.5 w-3.5" /> },
   { key: "nutrition", label: "Nutrition", icon: <BookHeart className="h-3.5 w-3.5" /> },
   { key: "anemia", label: "Anemia", icon: <Droplets className="h-3.5 w-3.5" /> },
@@ -210,14 +213,16 @@ function PrintableHealthCard({ profile }: { profile: ChildProfilePayload }) {
 
 export function ChildProfilePage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { t } = useI18n();
   const { addToast } = useToast();
   const printRef = useRef<HTMLDivElement>(null);
 
+  const initialTab = (searchParams.get("tab") as TabKey) || "overview";
   const [profile, setProfile] = useState<ChildProfilePayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
 
   useEffect(() => {
     if (!id) return;
@@ -825,6 +830,14 @@ export function ChildProfilePage() {
             </div>
           )}
         </Card>
+      )}
+
+      {/* TAB: DIGITAL MCP CARD */}
+      {activeTab === "mcp" && (
+        <DigitalMCPCard
+          childId={child.id}
+          onNavigateTab={(tab) => setActiveTab(tab)}
+        />
       )}
 
       {/* TAB: TIMELINE */}

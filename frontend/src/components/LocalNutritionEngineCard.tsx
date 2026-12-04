@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   CalendarDays,
   CheckCircle2,
-  Coins,
   Info,
   Leaf,
   RefreshCw,
@@ -303,9 +302,6 @@ export function LocalNutritionEngineCard({ childId, refreshKey }: LocalNutrition
                   <span className="rounded-md bg-[#0D9488]/10 px-2 py-0.5 text-[11px] font-bold uppercase text-[#0D9488]">
                     {m.slot}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                    <Coins className="h-3.5 w-3.5" /> {m.affordability}
-                  </span>
                 </div>
                 <p className="mt-2 text-sm font-bold text-[#0F2942]">{m.items}</p>
                 <p className="mt-1 text-slate-600">
@@ -335,7 +331,6 @@ export function LocalNutritionEngineCard({ childId, refreshKey }: LocalNutrition
                   <th className="px-3 py-2.5">Lunch</th>
                   <th className="px-3 py-2.5">Snack</th>
                   <th className="px-3 py-2.5">Dinner</th>
-                  <th className="px-3 py-2.5">Est. Cost</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -346,7 +341,6 @@ export function LocalNutritionEngineCard({ childId, refreshKey }: LocalNutrition
                     <td className="px-3 py-2.5 text-slate-700">{row.lunch}</td>
                     <td className="px-3 py-2.5 text-slate-700">{row.snack}</td>
                     <td className="px-3 py-2.5 text-slate-700">{row.dinner}</td>
-                    <td className="px-3 py-2.5 font-semibold text-emerald-700">{row.est_daily_cost}</td>
                   </tr>
                 ))}
               </tbody>
@@ -362,9 +356,10 @@ export function LocalNutritionEngineCard({ childId, refreshKey }: LocalNutrition
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-[#0F2942]">{food.name}</h3>
-                    <span className="text-[11px] font-medium text-slate-500">{food.affordability}</span>
+                    <span className="text-[11px] font-medium text-slate-500">
+                      {food.affordability.replace(/\s*\([^)]*₹[^)]*\)/g, "")}
+                    </span>
                   </div>
-                  <StatusBadge tone="mint">{food.est_cost_inr}</StatusBadge>
                 </div>
 
                 <div className="mt-2.5">

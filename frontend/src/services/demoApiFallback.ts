@@ -1,4 +1,4 @@
-import {
+﻿import {
   AlertItem,
   AnemiaScreening,
   Centre,
@@ -6,7 +6,6 @@ import {
   DemoAccount,
   FollowUpItem,
   GrowthMeasurement,
-  MCPCardPayload,
   NotificationItem,
   NutritionAssessment,
   User,
@@ -721,7 +720,7 @@ function makeInitialState(): DemoState {
               "Continue fortified dal-rice, green leafy vegetables, and weekly millet roti.",
             ],
         education_points: [
-          "Feed small, energy-dense meals 4–5 times a day.",
+          "Feed small, energy-dense meals 4â€“5 times a day.",
           "Wash hands with soap before meal preparation and feeding.",
         ],
       },
@@ -742,7 +741,7 @@ function makeInitialState(): DemoState {
           altitude_meters: 45,
           altitude_adjusted_hb_g_dl: c.latest_hb_g_dl,
           testing_method: "hemocue",
-          threshold_used: c.age_months < 60 ? "10.5 g/dL (WHO 2024: 6–59m)" : "11.5 g/dL (WHO 2024: 5–11y)",
+          threshold_used: c.age_months < 60 ? "10.5 g/dL (WHO 2024: 6â€“59m)" : "11.5 g/dL (WHO 2024: 5â€“11y)",
           reference_standard: "WHO Guideline on Haemoglobin Cutoffs (2024)",
           screening_status: c.latest_anemia_status,
           verification_status: "verified",
@@ -1234,7 +1233,7 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
                 ? `Height increased by +${heightDiff} cm`
                 : heightDiff === 0
                   ? "No change in height"
-                  : `Height lower by ${heightDiff} cm — please verify`,
+                  : `Height lower by ${heightDiff} cm â€” please verify`,
           }
         : {
             has_previous: false,
@@ -1266,54 +1265,54 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     const foods = [
       {
         key: "ragi",
-        name: lang === "hi" ? "रागी (मंडिया)" : lang === "or" ? "ମାଣ୍ଡିଆ (ରାଗି)" : "Ragi (Mandia)",
+        name: lang === "hi" ? "à¤°à¤¾à¤—à¥€ (à¤®à¤‚à¤¡à¤¿à¤¯à¤¾)" : lang === "or" ? "à¬®à¬¾à¬£à­à¬¡à¬¿à¬† (à¬°à¬¾à¬—à¬¿)" : "Ragi (Mandia)",
         category: "millet",
         benefits: ["Rich in calcium and dietary fibre.", "Locally available & affordable in Odisha."],
         reason: "Suggested for calcium, fibre, and steady energy matched to this child's profile.",
-        affordability: "Very Affordable (₹35–50/kg)",
-        est_cost_inr: "₹4–7 / serving",
+        affordability: "Very Affordable (â‚¹35â€“50/kg)",
+        est_cost_inr: "â‚¹4â€“7 / serving",
         alternatives: ["Suji / Jowar porridge"],
       },
       {
         key: "dal",
-        name: lang === "hi" ? "मूंग / अरहर दाल" : lang === "or" ? "ମୁଗ / ହରଡ଼ ଡାଲି" : "Moong / Arhar Dal (Dali)",
+        name: lang === "hi" ? "à¤®à¥‚à¤‚à¤— / à¤…à¤°à¤¹à¤° à¤¦à¤¾à¤²" : lang === "or" ? "à¬®à­à¬— / à¬¹à¬°à¬¡à¬¼ à¬¡à¬¾à¬²à¬¿" : "Moong / Arhar Dal (Dali)",
         category: "pulse",
         benefits: ["Plant protein and folate for healthy growth."],
         reason: lowGrowth ? "Prioritized for catch-up weight & height support." : "Core daily protein source.",
-        affordability: "Affordable (₹90–120/kg)",
-        est_cost_inr: "₹6–9 / serving",
+        affordability: "Affordable (â‚¹90â€“120/kg)",
+        est_cost_inr: "â‚¹6â€“9 / serving",
         alternatives: ["Chana sattu", "Masoor dal"],
       },
       {
         key: "greens",
-        name: lang === "hi" ? "सहजन / पालक साग" : lang === "or" ? "ସଜନା / ପାଳଙ୍ଗ ଶାଗ" : "Green Leafy Vegetables (Sajana / Palak Saaga)",
+        name: lang === "hi" ? "à¤¸à¤¹à¤œà¤¨ / à¤ªà¤¾à¤²à¤• à¤¸à¤¾à¤—" : lang === "or" ? "à¬¸à¬œà¬¨à¬¾ / à¬ªà¬¾à¬³à¬™à­à¬— à¬¶à¬¾à¬—" : "Green Leafy Vegetables (Sajana / Palak Saaga)",
         category: "leafy_veg",
         benefits: ["Natural iron, folate, and Vitamin A."],
         reason: ironRisk ? "Selected for iron support; pair with Vitamin C fruits." : "Supports daily micronutrients.",
         affordability: "Very Low Cost / Kitchen Garden",
-        est_cost_inr: "₹2–5 / serving",
+        est_cost_inr: "â‚¹2â€“5 / serving",
         alternatives: ["Khada saaga"],
       },
       {
         key: "seasonal_fruits",
-        name: lang === "hi" ? "मौसमी फल (अमरूद / केला)" : lang === "or" ? "ଋତୁକାଳୀନ ଫଳ (ପିଜୁଳି / କଦଳୀ)" : "Seasonal Fruits (Guava / Banana / Papaya)",
+        name: lang === "hi" ? "à¤®à¥Œà¤¸à¤®à¥€ à¤«à¤² (à¤…à¤®à¤°à¥‚à¤¦ / à¤•à¥‡à¤²à¤¾)" : lang === "or" ? "à¬‹à¬¤à­à¬•à¬¾à¬³à­€à¬¨ à¬«à¬³ (à¬ªà¬¿à¬œà­à¬³à¬¿ / à¬•à¬¦à¬³à­€)" : "Seasonal Fruits (Guava / Banana / Papaya)",
         category: "fruit",
         benefits: ["Vitamin C aids iron absorption; quick natural energy."],
         reason: "Recommended alongside dal and leafy greens.",
-        affordability: "Low Cost (₹20–40/kg)",
-        est_cost_inr: "₹4–8 / serving",
+        affordability: "Low Cost (â‚¹20â€“40/kg)",
+        est_cost_inr: "â‚¹4â€“8 / serving",
         alternatives: ["Lemon on dal-rice"],
       },
       ...(!isVeg && !allergies.includes("egg")
         ? [
             {
               key: "eggs",
-              name: lang === "hi" ? "उबला अंडा" : lang === "or" ? "ସିଝା ଅଣ୍ଡା" : "Boiled / Scrambled Egg",
+              name: lang === "hi" ? "à¤‰à¤¬à¤²à¤¾ à¤…à¤‚à¤¡à¤¾" : lang === "or" ? "à¬¸à¬¿à¬à¬¾ à¬…à¬£à­à¬¡à¬¾" : "Boiled / Scrambled Egg",
               category: "egg",
               benefits: ["Complete protein, B12, and choline."],
               reason: "High-quality affordable protein.",
-              affordability: "Low Cost (₹6–7/egg)",
-              est_cost_inr: "₹6–7 / egg",
+              affordability: "Low Cost (â‚¹6â€“7/egg)",
+              est_cost_inr: "â‚¹6â€“7 / egg",
               alternatives: ["Thick moong dal + paneer"],
             },
           ]
@@ -1322,12 +1321,12 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
         ? [
             {
               key: "milk_curd",
-              name: lang === "hi" ? "दूध और दही" : lang === "or" ? "କ୍ଷୀର ଏବଂ ଦହି" : "Milk & Curd (Dahi)",
+              name: lang === "hi" ? "à¤¦à¥‚à¤§ à¤”à¤° à¤¦à¤¹à¥€" : lang === "or" ? "à¬•à­à¬·à­€à¬° à¬à¬¬à¬‚ à¬¦à¬¹à¬¿" : "Milk & Curd (Dahi)",
               category: "dairy",
               benefits: ["Calcium and probiotics for bone & gut health."],
               reason: "Supports skeletal growth.",
-              affordability: "Moderate (₹25–35 / 500ml)",
-              est_cost_inr: "₹8–12 / serving",
+              affordability: "Moderate (â‚¹25â€“35 / 500ml)",
+              est_cost_inr: "â‚¹8â€“12 / serving",
               alternatives: ["Ragi porridge"],
             },
           ]
@@ -1336,12 +1335,12 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
         ? [
             {
               key: "groundnuts",
-              name: lang === "hi" ? "भुनी मूंगफली" : lang === "or" ? "ଭଜା ଚିନାବାଦାମ" : "Roasted Groundnuts (Badam)",
+              name: lang === "hi" ? "à¤­à¥à¤¨à¥€ à¤®à¥‚à¤‚à¤—à¤«à¤²à¥€" : lang === "or" ? "à¬­à¬œà¬¾ à¬šà¬¿à¬¨à¬¾à¬¬à¬¾à¬¦à¬¾à¬®" : "Roasted Groundnuts (Badam)",
               category: "nuts_legumes",
               benefits: ["Energy-dense healthy fats and protein."],
               reason: "Serve powdered/pasted if under 4 years.",
-              affordability: "Affordable (₹90–110/kg)",
-              est_cost_inr: "₹5–8 / serving",
+              affordability: "Affordable (â‚¹90â€“110/kg)",
+              est_cost_inr: "â‚¹5â€“8 / serving",
               alternatives: ["Chana sattu"],
             },
           ]
@@ -1351,7 +1350,7 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     const rot = seedOffset % foods.length;
     const rotated = [...foods.slice(rot), ...foods.slice(0, rot)];
     const isInfant = child.age_months < 6;
-    const portion = isInfant ? "Exclusive breastmilk only" : child.age_months < 24 ? "1/2–3/4 katori soft food" : "1–1.5 katori / 1–2 rotis";
+    const portion = isInfant ? "Exclusive breastmilk only" : child.age_months < 24 ? "1/2â€“3/4 katori soft food" : "1â€“1.5 katori / 1â€“2 rotis";
 
     return {
       child_profile: {
@@ -1396,15 +1395,15 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
             items: "Exclusive breastmilk on demand",
             portion,
             benefits: "Complete infant nutrition (WHO IYCF).",
-            affordability: "₹0",
+            affordability: "â‚¹0",
             alternatives: ["Maternal nutrition support"],
           }))
         : [
-            { slot: "Breakfast", items: "Ragi (Mandia) porridge + jaggery", portion, benefits: "Calcium & steady energy", affordability: "₹5–8", alternatives: ["Chuda upma"] },
-            { slot: "Mid-Morning Snack", items: "Guava / Banana", portion: "1/2–1 fruit", benefits: "Vitamin C & potassium", affordability: "₹5–8", alternatives: ["Boiled sweet potato"] },
-            { slot: "Lunch", items: "Usuna Rice + Moong Dal + Sajana Saaga + Lemon", portion, benefits: "Protein, iron & Vitamin C", affordability: "₹10–14", alternatives: ["Odisha Dalma + Rice"] },
-            { slot: "Evening Snack", items: avoidNuts ? "Chana sattu + jaggery" : "Groundnut-jaggery paste / Chana sattu", portion: "30 g", benefits: "Energy & protein", affordability: "₹5–8", alternatives: ["Sweet potato mash"] },
-            { slot: "Dinner", items: "Soft Roti / Rice + Dal + Pumpkin curry", portion, benefits: "Vitamin A & protein", affordability: "₹10–14", alternatives: ["Vegetable dal khichdi"] },
+            { slot: "Breakfast", items: "Ragi (Mandia) porridge + jaggery", portion, benefits: "Calcium & steady energy", affordability: "â‚¹5â€“8", alternatives: ["Chuda upma"] },
+            { slot: "Mid-Morning Snack", items: "Guava / Banana", portion: "1/2â€“1 fruit", benefits: "Vitamin C & potassium", affordability: "â‚¹5â€“8", alternatives: ["Boiled sweet potato"] },
+            { slot: "Lunch", items: "Usuna Rice + Moong Dal + Sajana Saaga + Lemon", portion, benefits: "Protein, iron & Vitamin C", affordability: "â‚¹10â€“14", alternatives: ["Odisha Dalma + Rice"] },
+            { slot: "Evening Snack", items: avoidNuts ? "Chana sattu + jaggery" : "Groundnut-jaggery paste / Chana sattu", portion: "30 g", benefits: "Energy & protein", affordability: "â‚¹5â€“8", alternatives: ["Sweet potato mash"] },
+            { slot: "Dinner", items: "Soft Roti / Rice + Dal + Pumpkin curry", portion, benefits: "Vitamin A & protein", affordability: "â‚¹10â€“14", alternatives: ["Vegetable dal khichdi"] },
           ],
       weekly_meal_plan: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => ({
         day,
@@ -1412,7 +1411,7 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
         lunch: isInfant ? "Exclusive breastmilk" : "Rice + Dal + Saaga + Lemon",
         snack: isInfant ? "Exclusive breastmilk" : "Seasonal fruit / Chana sattu",
         dinner: isInfant ? "Exclusive breastmilk" : "Roti / Khichdi + Pumpkin",
-        est_daily_cost: isInfant ? "₹0" : "₹32–45 / day",
+        est_daily_cost: isInfant ? "â‚¹0" : "â‚¹32â€“45 / day",
       })),
       medical_disclaimer:
         "Screening & nutrition guidance only (WHO / ICMR-NIN). Not a medical diagnosis; no supplements or dosages are prescribed.",
@@ -1480,7 +1479,7 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
       ],
       recommendations: [
         "Include dal/pulses and seasonal green leafy vegetables in daily meals.",
-        "Add locally available millets (ragi/jowar) and seasonal fruits 3–4 times weekly.",
+        "Add locally available millets (ragi/jowar) and seasonal fruits 3â€“4 times weekly.",
       ],
       education_points: [
         "Wash hands before feeding and serve freshly cooked warm meals.",
@@ -1683,7 +1682,7 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
         flagged_assessment: c.latest_growth_status !== "normal" ? "Growth & Nutrition" : "Anemia Screening",
         reason:
           c.latest_growth_status !== "normal"
-            ? `${c.latest_growth_status.replace(/_/g, " ")} (WAZ: ${c.latest_waz ?? "—"})`
+            ? `${c.latest_growth_status.replace(/_/g, " ")} (WAZ: ${c.latest_waz ?? "â€”"})`
             : `Hemoglobin ${c.latest_hb_g_dl} g/dL (${c.latest_anemia_status.replace(/_/g, " ")})`,
         priority: c.latest_nutrition_risk === "high" ? "high" : "medium",
         recommended_next_action: "Review profile & complete scheduled follow-up.",
@@ -1776,231 +1775,6 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
         status: "synced",
       })),
     } as T;
-  }
-
-  // Digital MCP Card endpoints (Static Demo Mode)
-  const mcpBaseMatch = pathname.match(/^\/mcp\/children\/(\d+)$/);
-  if (mcpBaseMatch) {
-    const childId = Number(mcpBaseMatch[1]);
-    const child = state.children.find((c) => c.id === childId) || state.children[0];
-    const storeKey = `poshanpulse_demo_mcp_${child.id}`;
-    const existingRaw = localStorage.getItem(storeKey);
-    const buildDefaultMcp = (): MCPCardPayload => ({
-      id: child.id,
-      child_id: child.id,
-      child_uid: child.child_uid,
-      child_name: child.full_name,
-      date_of_birth: child.date_of_birth,
-      gender: child.gender,
-      centre_name: child.centre_name,
-      centre_code: `AWC-${child.centre_id}`,
-      village: child.village,
-      district: child.district,
-      mcp_card_number: `MCP-${child.child_uid.replace("PP-", "")}`,
-      mother_name:
-        child.guardian_relationship.toLowerCase() === "mother"
-          ? child.guardian_name
-          : `Smt. ${child.full_name.split(" ")[0]}'s Mother`,
-      mother_age_years: 25,
-      mother_blood_group: "O+",
-      mother_phone: child.guardian_phone,
-      antenatal_visits_count: 4,
-      tt_immunization_status: "TT-1 & TT-2 Completed",
-      maternal_hb_g_dl: 11.2,
-      ifa_tablets_received: 100,
-      maternal_risk_notes: "Routine ANC completed (mock demo).",
-      birth_weight_kg: 2.85,
-      birth_length_cm: 48.5,
-      gestational_age_weeks: 39,
-      delivery_type: "normal",
-      place_of_birth: `${child.village} CHC / PHC, ${child.district}`,
-      cry_at_birth: "immediate",
-      early_breastfeeding_initiated: true,
-      counselling_notes: "Exclusive breastfeeding & complementary diet counselled.",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      connected_summary: {
-        latest_measurement_date: child.latest_measurement_date,
-        latest_height_cm: child.latest_height_cm,
-        latest_weight_kg: child.latest_weight_kg,
-        latest_growth_status: child.latest_growth_status,
-        latest_waz: child.latest_waz,
-        latest_haz: child.latest_haz,
-        latest_nutrition_risk: child.latest_nutrition_risk,
-        latest_anemia_status: child.latest_anemia_status,
-        latest_hb_g_dl: child.latest_hb_g_dl,
-      },
-      vaccinations: [
-        {
-          id: 1,
-          vaccine_name: "BCG",
-          dose_label: "At Birth",
-          due_date: child.date_of_birth,
-          administered_date: child.date_of_birth,
-          status: "completed",
-          batch_number: "UIP-26-01",
-          administered_by: child.centre_name,
-          notes: "",
-          updated_at: new Date().toISOString(),
-        },
-        {
-          id: 2,
-          vaccine_name: "Pentavalent-1 & OPV-1",
-          dose_label: "6 Weeks",
-          due_date: child.date_of_birth,
-          administered_date: child.date_of_birth,
-          status: "completed",
-          batch_number: "UIP-26-02",
-          administered_by: child.centre_name,
-          notes: "",
-          updated_at: new Date().toISOString(),
-        },
-        {
-          id: 3,
-          vaccine_name: "MR-1 (Measles-Rubella)",
-          dose_label: "9 Months",
-          due_date: child.date_of_birth,
-          administered_date: null,
-          status: "due",
-          batch_number: "",
-          administered_by: "",
-          notes: "",
-          updated_at: new Date().toISOString(),
-        },
-      ],
-      checkups: [
-        {
-          id: 1,
-          checkup_date: "2026-11-10",
-          visit_type: "routine_awc",
-          temperature_c: 36.7,
-          findings: "Active child; monthly weight & diet reviewed.",
-          counselling_given: "Include dal, greens, and seasonal fruits daily.",
-          vitamin_a_given: true,
-          deworming_given: true,
-          recorded_by_name: "Ananya Behera",
-          created_at: new Date().toISOString(),
-        },
-      ],
-      documents: [],
-    });
-
-    const card: MCPCardPayload = existingRaw ? (JSON.parse(existingRaw) as MCPCardPayload) : buildDefaultMcp();
-
-    if (method === "GET") {
-      localStorage.setItem(storeKey, JSON.stringify(card));
-      return card as T;
-    }
-    if (method === "PUT") {
-      const updated: MCPCardPayload = {
-        ...card,
-        ...body,
-        updated_at: new Date().toISOString(),
-      };
-      localStorage.setItem(storeKey, JSON.stringify(updated));
-      return updated as T;
-    }
-  }
-
-  const mcpVaccMatch = pathname.match(/^\/mcp\/children\/(\d+)\/vaccinations(?:\/(\d+))?$/);
-  if (mcpVaccMatch) {
-    const childId = Number(mcpVaccMatch[1]);
-    const vaccId = mcpVaccMatch[2] ? Number(mcpVaccMatch[2]) : null;
-    const storeKey = `poshanpulse_demo_mcp_${childId}`;
-    const card = JSON.parse(localStorage.getItem(storeKey) || "{}") as MCPCardPayload;
-    if (method === "POST" && card.vaccinations) {
-      card.vaccinations.push({
-        id: Date.now(),
-        vaccine_name: String(body.vaccine_name || "Vaccine"),
-        dose_label: String(body.dose_label || ""),
-        due_date: body.due_date ? String(body.due_date) : null,
-        administered_date: body.administered_date ? String(body.administered_date) : null,
-        status: (body.status as "completed" | "due" | "missed") || "completed",
-        batch_number: String(body.batch_number || ""),
-        administered_by: "Demo Worker",
-        notes: String(body.notes || ""),
-        updated_at: new Date().toISOString(),
-      });
-      card.updated_at = new Date().toISOString();
-      localStorage.setItem(storeKey, JSON.stringify(card));
-      return card as T;
-    }
-    if (method === "PUT" && vaccId && card.vaccinations) {
-      const target = card.vaccinations.find((v) => v.id === vaccId);
-      if (target) {
-        if (body.status) target.status = body.status as "completed" | "due" | "missed";
-        if (body.administered_date) target.administered_date = String(body.administered_date);
-        target.updated_at = new Date().toISOString();
-      }
-      card.updated_at = new Date().toISOString();
-      localStorage.setItem(storeKey, JSON.stringify(card));
-      return card as T;
-    }
-  }
-
-  const mcpCheckupMatch = pathname.match(/^\/mcp\/children\/(\d+)\/checkups$/);
-  if (mcpCheckupMatch && method === "POST") {
-    const childId = Number(mcpCheckupMatch[1]);
-    const storeKey = `poshanpulse_demo_mcp_${childId}`;
-    const card = JSON.parse(localStorage.getItem(storeKey) || "{}") as MCPCardPayload;
-    if (card.checkups) {
-      card.checkups.unshift({
-        id: Date.now(),
-        checkup_date: String(body.checkup_date || new Date().toISOString().slice(0, 10)),
-        visit_type: (body.visit_type as "postnatal" | "routine_awc" | "rbsk_screening" | "phc_referral") || "routine_awc",
-        temperature_c: body.temperature_c ? Number(body.temperature_c) : null,
-        findings: String(body.findings || ""),
-        counselling_given: String(body.counselling_given || ""),
-        vitamin_a_given: Boolean(body.vitamin_a_given),
-        deworming_given: Boolean(body.deworming_given),
-        recorded_by_name: "Demo Worker",
-        created_at: new Date().toISOString(),
-      });
-      card.updated_at = new Date().toISOString();
-      localStorage.setItem(storeKey, JSON.stringify(card));
-      return card as T;
-    }
-  }
-
-  const mcpDocMatch = pathname.match(/^\/mcp\/children\/(\d+)\/documents(?:\/(\d+))?$/);
-  if (mcpDocMatch) {
-    const childId = Number(mcpDocMatch[1]);
-    const docId = mcpDocMatch[2] ? Number(mcpDocMatch[2]) : null;
-    const storeKey = `poshanpulse_demo_mcp_${childId}`;
-    const card = JSON.parse(localStorage.getItem(storeKey) || "{}") as MCPCardPayload;
-
-    if (method === "POST" && options.body instanceof FormData && card.documents) {
-      const file = options.body.get("file") as File | null;
-      const caption = String(options.body.get("caption") || "Uploaded MCP Card Image");
-      if (file) {
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-        card.documents.unshift({
-          id: Date.now(),
-          original_filename: file.name,
-          content_type: file.type || "image/jpeg",
-          file_size_bytes: file.size,
-          caption,
-          uploaded_at: new Date().toISOString(),
-          file_url: "",
-          data_url: dataUrl,
-        });
-        card.updated_at = new Date().toISOString();
-        localStorage.setItem(storeKey, JSON.stringify(card));
-      }
-      return card as T;
-    }
-
-    if (method === "DELETE" && docId && card.documents) {
-      card.documents = card.documents.filter((d) => d.id !== docId);
-      card.updated_at = new Date().toISOString();
-      localStorage.setItem(storeKey, JSON.stringify(card));
-      return card as T;
-    }
   }
 
   return {} as T;

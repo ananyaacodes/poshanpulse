@@ -263,6 +263,162 @@ def test_community_insights_privacy(client: TestClient):
     assert len(resp.json()["centre_coverage"]) == 4
 
 
+def test_mcp_card_pregnancy_blood_tests_and_birth_vaccines(client: TestClient):
+    aww_headers = _login(client, "ananya.aww@poshanpulse.in", "Worker@Pulse2026")
+
+    # 1. Mother registers early in pregnancy with miscarriages, previous children, and low Hb / bone conditions
+    lmp = (date.today() - timedelta(days=90)).isoformat()
+    create_resp = client.post(
+        "/api/mcp-cards",
+        headers=aww_headers,
+        json={
+            "centre_id": 1,
+            "mother_name": "Lopamudra Das",
+            "mother_age": 25,
+            "mother_phone": "+91-9437112233",
+            "blood_group": "A+",
+            "lmp_date": lmp,
+            "gravida": 4,
+            "parity": 2,
+            "miscarriages": 1,
+            "previous_children_count": 2,
+            "previous_children": [
+                {"name": "Rohan Das", "age_or_dob": "5 years", "gender": "male", "living_status": "living", "notes": ""},
+                {"name": "Ananya Das", "age_or_dob": "3 years", "gender": "female", "living_status": "living", "notes": ""},
+            ],
+            "pregnancy_status": "pregnant",
+            "has_low_hemoglobin": True,
+            "has_bone_problem": True,
+        },
+    )
+    assert create_resp.status_code == 201
+    card = create_resp.json()
+    card_id = card["id"]
+    assert card["child"] is None
+    assert card["mother"]["miscarriages"] == 1
+    assert card["mother"]["previous_children_count"] == 2
+    assert len(card["mother"]["previous_children"]) == 2
+    assert card["mother"]["iron_medication_provided"] is True
+    assert card["mother"]["calcium_medication_provided"] is True
+    assert len(card["mother_vaccinations"]) >= 2  # Td-1, Td-2
+
+    # 2. Log maternal BP, Diabetes & Urine test
+    bt_resp = client.post(
+        f"/api/mcp-cards/{card_id}/blood-tests",
+        headers=aww_headers,
+        json={
+            "test_date": date.today().isoformat(),
+            "trimester": 1,
+            "bp_systolic": 144,
+            "bp_diastolic": 92,
+            "glucose_test_type": "2hr_ogtt_75g",
+            "blood_glucose_mg_dl": 152.0,
+            "urine_albumin": "1+",
+            "urine_sugar": "trace",
+        },
+    )
+    assert bt_resp.status_code == 201
+    bt_data = bt_resp.json()["latest_blood_test"]
+    assert bt_data["bp_status"] == "high_bp_risk"
+    assert bt_data["diabetes_status"] == "gestational_diabetes_risk"
+    assert bt_data["urine_test_status"] == "proteinuria_risk"
+
+    # 3. Register newborn child and link to the MCP Card -> generates only BCG, OPV, Pentavalent, MR
+    child_resp = client.post(
+        "/api/children",
+        headers=aww_headers,
+        json={
+            "full_name": "Baby Das",
+            "date_of_birth": date.today().isoformat(),
+            "gender": "female",
+            "guardian_name": "Lopamudra Das",
+            "guardian_relationship": "Mother",
+            "guardian_phone": "+91-9437112233",
+            "village": "Balipatna",
+            "district": "Khordha",
+            "centre_id": 1,
+        },
+    )
+    assert child_resp.status_code == 201
+    new_child_id = child_resp.json()["id"]
+
+    link_resp = client.patch(
+        f"/api/mcp-cards/{card_id}",
+        headers=aww_headers,
+        json={
+            "child_id": new_child_id,
+            "breastfed_within_1hr": True,
+            "exclusive_breastfeeding_months": 1,
+        },
+    )
+    assert link_resp.status_code == 200
+    linked = link_resp.json()
+    assert linked["child"]["id"] == new_child_id
+    assert linked["child_nutrition"]["breastfed_within_1hr"] is True
+    codes = {v["vaccine_code"] for v in linked["child_vaccinations"]}
+    assert codes == {"BCG", "OPV", "PENTAVALENT", "MR"}
+    bcg = next(v for v in linked["child_vaccinations"] if v["vaccine_code"] == "BCG")
+
+    # 4. Mark BCG vaccine given
+    vax_resp = client.patch(
+        f"/api/mcp-cards/{card_id}/vaccinations/{bcg['id']}",
+        headers=aww_headers,
+        json={"status": "given", "given_date": date.today().isoformat()},
+    )
+    assert vax_resp.status_code == 200
+    assert vax_resp.json()["vaccine_summary"]["child_given"] >= 1
+
+    # 5. Donations collect private name/contact + UPI but reveal only totals and count
+    don_before = client.get("/api/donations/summary", headers=aww_headers).json()
+    don_post = client.post(
+        "/api/donations",
+        headers=aww_headers,
+        json={
+            "donor_name": "Secret Supporter",
+            "donor_contact": "+91-9988776655",
+            "payment_method": "UPI",
+            "upi_reference": "secret@okaxis",
+            "amount_inr": 1500,
+            "purpose": "Maternal Iron & Calcium Medications",
+        },
+    )
+    assert don_post.status_code == 201
+    don_after = don_post.json()
+    assert don_after["donation_count"] == don_before["donation_count"] + 1
+    assert don_after["total_amount_inr"] == don_before["total_amount_inr"] + 1500
+    assert "Secret Supporter" not in don_post.text
+    assert "+91-9988776655" not in don_post.text
+    assert "secret@okaxis" not in don_post.text
+
+    # 6. Child height cannot decrease across measurements
+    m1 = client.post(
+        "/api/growth/measurements",
+        headers=aww_headers,
+        json={
+            "child_id": new_child_id,
+            "measurement_date": date.today().isoformat(),
+            "height_cm": 50.0,
+            "weight_kg": 3.2,
+            "measurement_method": "recumbent_length",
+            "measurement_context": "initial_intake",
+        },
+    )
+    assert m1.status_code == 201
+    m2_bad = client.post(
+        "/api/growth/measurements",
+        headers=aww_headers,
+        json={
+            "child_id": new_child_id,
+            "measurement_date": date.today().isoformat(),
+            "height_cm": 48.0,
+            "weight_kg": 3.3,
+            "measurement_method": "recumbent_length",
+            "measurement_context": "follow_up",
+        },
+    )
+    assert m2_bad.status_code == 400
+
+
 def test_digital_mcp_card_and_secure_upload(client: TestClient):
     aww_headers = _login(client, "ananya.aww@poshanpulse.in", "Worker@Pulse2026")
 

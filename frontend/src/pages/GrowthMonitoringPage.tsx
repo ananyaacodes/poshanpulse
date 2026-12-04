@@ -81,6 +81,7 @@ export function GrowthMonitoringPage() {
     register,
     handleSubmit,
     setValue,
+    setError,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<MeasurementFormValues>({
@@ -202,7 +203,28 @@ export function GrowthMonitoringPage() {
     addToast("Voice Transcript Applied", "Please verify height and weight values before saving.", "info");
   };
 
+  const minAllowedHeight = useMemo(() => {
+    const heights: number[] = [];
+    if (analysis?.measurements?.length) {
+      for (const m of analysis.measurements) {
+        heights.push(m.height_cm);
+      }
+    }
+    const selectedChild = children.find((c) => c.id === selectedChildId);
+    if (selectedChild?.latest_height_cm) {
+      heights.push(selectedChild.latest_height_cm);
+    }
+    return heights.length > 0 ? Math.max(...heights) : null;
+  }, [analysis, children, selectedChildId]);
+
   const onSubmit = async (values: MeasurementFormValues) => {
+    if (minAllowedHeight !== null && values.height_cm < minAllowedHeight) {
+      const msg = `Current height (${values.height_cm} cm) must be >= previous recorded height (${minAllowedHeight} cm); height cannot decrease.`;
+      setError("height_cm", { type: "manual", message: msg });
+      addToast("Invalid Height", msg, "error");
+      return;
+    }
+
     if (!isOnline) {
       await queueMutation(
         "growth_measurement",
@@ -342,10 +364,16 @@ export function GrowthMonitoringPage() {
                 <input
                   type="number"
                   step="0.1"
+                  min={minAllowedHeight ?? 35}
                   {...register("height_cm")}
-                  placeholder="e.g. 88.5"
+                  placeholder={minAllowedHeight ? `>= ${minAllowedHeight} cm` : "e.g. 88.5"}
                   className="h-9 w-full rounded-lg border border-slate-300 px-3 text-xs"
                 />
+                {minAllowedHeight !== null && !errors.height_cm && (
+                  <p className="mt-1 text-[10px] text-slate-500">
+                    Must be &ge; {minAllowedHeight} cm (cannot decrease)
+                  </p>
+                )}
                 {errors.height_cm && <p className="mt-1 text-[11px] text-rose-600">{errors.height_cm.message}</p>}
               </div>
               <div>

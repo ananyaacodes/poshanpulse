@@ -130,6 +130,7 @@ def _serialize_child_summary(db: Session, child: Child) -> dict[str, Any]:
         "latest_hb_g_dl": latest_anemia.altitude_adjusted_hb_g_dl if latest_anemia else None,
         "follow_up_status": latest_followup.status if latest_followup else "none",
         "open_alerts_count": open_alerts,
+        "mcp_card_id": child.mother_mcp_card.id if child.mother_mcp_card else None,
         "updated_at": child.updated_at.isoformat() if child.updated_at else None,
     }
 

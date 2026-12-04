@@ -7,6 +7,7 @@ from app.models.models import (
     ActivityLog,
     Alert,
     AnemiaScreening,
+    AnonymousDonation,
     Centre,
     Child,
     FollowUp,
@@ -14,6 +15,8 @@ from app.models.models import (
     GrowthMeasurement,
     Guardian,
     Institution,
+    MaternalBloodTest,
+    MCPCard,
     MCPCardRecord,
     MCPDocument,
     MCPHealthCheckup,
@@ -23,6 +26,7 @@ from app.models.models import (
     Role,
     SyncQueueRecord,
     User,
+    VaccinationRecord,
 )
 
 
@@ -36,6 +40,10 @@ def reset_and_reseed_database(db: Session) -> dict[str, int]:
         SyncQueueRecord,
         ActivityLog,
         Notification,
+        VaccinationRecord,
+        MaternalBloodTest,
+        MCPCard,
+        AnonymousDonation,
         FollowUp,
         Alert,
         AnemiaScreening,

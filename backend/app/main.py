@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import alerts_followups, analytics, anemia, auth, children, growth, mcp, nutrition, reports, sync
+from app.api.routes import alerts_followups, analytics, anemia, auth, children, growth, mcp, mcp_card, nutrition, reports, sync
 from app.core.config import get_settings
 from app.database.seed import seed_database
 from app.database.session import Base, SessionLocal, engine
@@ -52,6 +52,7 @@ app.include_router(alerts_followups.router)
 app.include_router(analytics.router)
 app.include_router(reports.router)
 app.include_router(sync.router)
+app.include_router(mcp_card.router)
 app.include_router(mcp.router)
 
 

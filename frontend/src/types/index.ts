@@ -76,6 +76,7 @@ export interface ChildSummary {
   latest_hb_g_dl: number | null;
   follow_up_status: string;
   open_alerts_count: number;
+  mcp_card_id?: number | null;
   updated_at?: string;
 }
 
@@ -228,6 +229,132 @@ export interface OfflineMutationRecord {
   status: "pending" | "synced" | "conflict" | "failed";
   error_message?: string;
   created_at: string;
+}
+
+export interface PreviousChildInfo {
+  name: string;
+  age_or_dob: string;
+  gender: "male" | "female";
+  living_status: "living" | "deceased";
+  notes: string;
+}
+
+export interface MotherPregnancyInfo {
+  name: string;
+  age: number;
+  phone: string;
+  blood_group: string;
+  height_cm: number | null;
+  pre_pregnancy_weight_kg: number | null;
+  lmp_date: string;
+  edd_date: string;
+  gestational_weeks: number | null;
+  gravida: number;
+  parity: number;
+  miscarriages: number;
+  previous_children_count: number;
+  previous_children: PreviousChildInfo[];
+  pregnancy_status: "pregnant" | "delivered" | "postnatal";
+  high_risk_notes: string;
+  has_low_hemoglobin: boolean;
+  has_bone_problem: boolean;
+  iron_medication_provided: boolean;
+  calcium_medication_provided: boolean;
+}
+
+export interface MaternalBloodTest {
+  id: number;
+  test_date: string;
+  trimester: number;
+  bp_systolic: number;
+  bp_diastolic: number;
+  bp_status: "normal" | "elevated" | "high_bp_risk" | "low_bp";
+  glucose_test_type: "2hr_ogtt_75g" | "fasting" | "random";
+  blood_glucose_mg_dl: number;
+  diabetes_status: "normal" | "gestational_diabetes_risk";
+  urine_albumin: "negative" | "trace" | "1+" | "2+" | "3+" | "4+";
+  urine_sugar: "negative" | "trace" | "1+" | "2+" | "3+";
+  urine_test_status: "normal" | "trace" | "proteinuria_risk" | "glycosuria_risk" | "abnormal";
+  notes: string;
+}
+
+export interface AnonymousDonationSummary {
+  total_amount_inr: number;
+  donation_count: number;
+  payment_method?: string;
+  upi_handle?: string;
+  privacy_notice: string;
+  by_purpose: Array<{
+    purpose: string;
+    count: number;
+    amount_inr: number;
+  }>;
+}
+
+export interface VaccinationRecord {
+  id: number;
+  mcp_card_id: number;
+  beneficiary_type: "mother" | "child";
+  vaccine_code: string;
+  vaccine_name: string;
+  protects_against: string;
+  age_milestone: string;
+  is_major: boolean;
+  due_date: string | null;
+  given_date: string | null;
+  status: "due" | "given" | "overdue" | "missed";
+  batch_number: string;
+  notes: string;
+}
+
+export interface ChildNutritionMilestones {
+  breastfed_within_1hr: boolean;
+  exclusive_breastfeeding_months: number;
+  complementary_feeding_started: boolean;
+  vitamin_a_doses_given: number;
+  ifa_syrup_active: boolean;
+  nutrition_notes: string;
+}
+
+export interface MCPChildSummary {
+  id: number;
+  child_uid: string;
+  full_name: string;
+  date_of_birth: string;
+  gender: string;
+  age_months: number;
+  dietary_preference: string;
+  latest_growth_status: string;
+  latest_waz: number | null;
+  latest_haz: number | null;
+  latest_whz: number | null;
+  latest_nutrition_risk: string;
+  latest_dietary_diversity_score: number | null;
+  nutrition_recommendations: string[];
+}
+
+export interface MCPCard {
+  id: number;
+  mcp_uid: string;
+  centre_id: number;
+  centre_name: string;
+  child_id: number | null;
+  mother: MotherPregnancyInfo;
+  child: MCPChildSummary | null;
+  child_nutrition: ChildNutritionMilestones;
+  latest_blood_test: MaternalBloodTest | null;
+  blood_tests: MaternalBloodTest[];
+  mother_vaccinations: VaccinationRecord[];
+  child_vaccinations: VaccinationRecord[];
+  vaccine_summary: {
+    mother_given: number;
+    mother_total: number;
+    child_given: number;
+    child_total: number;
+    child_overdue: number;
+  };
+  created_at: string;
+  updated_at: string;
 }
 
 export interface MCPVaccinationItem {

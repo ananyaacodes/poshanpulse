@@ -44,6 +44,13 @@ export async function apiRequest<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
+  const canAutoFallback =
+    !import.meta.env.VITE_API_BASE_URL &&
+    typeof window !== "undefined" &&
+    (window.location.hostname.endsWith("github.io") ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1");
+
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -51,20 +58,18 @@ export async function apiRequest<T>(
       headers,
     });
   } catch (err) {
-    // If no custom API base is configured and backend isn't running, fall back to static demo mode on github.io
-    if (!import.meta.env.VITE_API_BASE_URL && typeof window !== "undefined" && window.location.hostname.endsWith("github.io")) {
+    // If no custom API base is configured and backend isn't running, fall back to static demo mode
+    if (canAutoFallback) {
       enableStaticDemoFallback();
       return handleDemoApiRequest<T>(path, options);
     }
     throw err;
   }
 
-  // Static hosts (like GitHub Pages) return 405 Method Not Allowed on POST or 404 on /api/*
+  // Static hosts (404/405) or local Vite dev proxy without backend running (500/502/504)
   if (
-    !import.meta.env.VITE_API_BASE_URL &&
-    (response.status === 405 || response.status === 404) &&
-    typeof window !== "undefined" &&
-    window.location.hostname.endsWith("github.io")
+    canAutoFallback &&
+    (response.status === 405 || response.status === 404 || response.status >= 500)
   ) {
     enableStaticDemoFallback();
     return handleDemoApiRequest<T>(path, options);

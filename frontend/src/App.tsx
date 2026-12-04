@@ -34,6 +34,9 @@ const LandingPage = React.lazy(() =>
 const LoginPage = React.lazy(() =>
   import("@/pages/LoginPage").then((m) => ({ default: m.LoginPage }))
 );
+const MCPCardPage = React.lazy(() =>
+  import("@/pages/MCPCardPage").then((m) => ({ default: m.MCPCardPage }))
+);
 const NutritionIntelligencePage = React.lazy(() =>
   import("@/pages/NutritionIntelligencePage").then((m) => ({ default: m.NutritionIntelligencePage }))
 );
@@ -113,6 +116,7 @@ export default function App() {
                     <Route path="growth" element={<GrowthMonitoringPage />} />
                     <Route path="nutrition" element={<NutritionIntelligencePage />} />
                     <Route path="anemia" element={<AnemiaScreeningPage />} />
+                    <Route path="mcp-card" element={<MCPCardPage />} />
                     <Route path="alerts" element={<AlertsFollowUpsPage />} />
                     <Route path="reports" element={<ReportsPage />} />
                     <Route path="community" element={<CommunityInsightsPage />} />

@@ -39,6 +39,24 @@ def record_growth_measurement(
             detail="Measurement date cannot be in the future.",
         )
 
+    prev_max_row = (
+        db.query(GrowthMeasurement)
+        .filter(
+            GrowthMeasurement.child_id == child.id,
+            GrowthMeasurement.measurement_date <= payload.measurement_date,
+        )
+        .order_by(GrowthMeasurement.height_cm.desc())
+        .first()
+    )
+    if prev_max_row and payload.height_cm < prev_max_row.height_cm:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Current height ({payload.height_cm} cm) must be greater than or equal to "
+                f"previous recorded height ({prev_max_row.height_cm} cm); height cannot decrease."
+            ),
+        )
+
     calc = evaluate_growth_measurement(
         dob=child.date_of_birth,
         measurement_date=payload.measurement_date,

@@ -6,12 +6,19 @@ from sqlalchemy.orm import Session
 
 from app.assessments.anemia_engine import evaluate_anemia_screening
 from app.assessments.growth_engine import evaluate_growth_measurement
+from app.assessments.mcp_engine import (
+    CHILD_VACCINE_TEMPLATE,
+    MOTHER_VACCINE_TEMPLATE,
+    calculate_edd,
+    evaluate_maternal_blood_test,
+)
 from app.assessments.nutrition_engine import evaluate_nutrition_intelligence
 from app.core.security import hash_password
 from app.models.models import (
     ActivityLog,
     Alert,
     AnemiaScreening,
+    AnonymousDonation,
     Centre,
     Child,
     FollowUp,
@@ -19,11 +26,14 @@ from app.models.models import (
     GrowthMeasurement,
     Guardian,
     Institution,
+    MaternalBloodTest,
+    MCPCard,
     Notification,
     NutritionAssessment,
     Role,
     SyncQueueRecord,
     User,
+    VaccinationRecord,
 )
 from app.services.alert_service import create_alert_if_needed
 
@@ -877,6 +887,243 @@ def seed_database(db: Session) -> dict[str, int]:
                     },
                 ))
 
+        db.commit()
+
+    # Seed sample Mother & Child Protection (MCP) Cards if none exist
+    if db.query(MCPCard).count() == 0:
+        awc_children = (
+            db.query(Child)
+            .join(Centre)
+            .filter(Centre.centre_type == "anganwadi")
+            .order_by(Child.id.asc())
+            .all()
+        )
+        sample_cards = []
+        if len(awc_children) >= 1:
+            c1 = awc_children[0]
+            lmp1 = c1.date_of_birth - timedelta(days=275)
+            card1 = MCPCard(
+                mcp_uid="MCP-2026-0001",
+                centre_id=c1.centre_id,
+                child_id=c1.id,
+                mother_name=f"Mamata {c1.full_name.split()[-1]}",
+                mother_age=26,
+                mother_phone=c1.guardian.phone if c1.guardian else "+91-9437100101",
+                blood_group="B+",
+                mother_height_cm=155.0,
+                pre_pregnancy_weight_kg=51.0,
+                lmp_date=lmp1,
+                edd_date=calculate_edd(lmp1),
+                gravida=2,
+                parity=1,
+                miscarriages=0,
+                previous_children_count=1,
+                previous_children=[
+                    {"name": "Ananya Pradhan", "age_or_dob": "5 years", "gender": "female", "living_status": "living", "notes": "Healthy"}
+                ],
+                pregnancy_status="delivered",
+                high_risk_notes="Low hemoglobin managed with iron medication during pregnancy.",
+                has_low_hemoglobin=True,
+                has_bone_problem=False,
+                iron_medication_provided=True,
+                calcium_medication_provided=False,
+                breastfed_within_1hr=True,
+                exclusive_breastfeeding_months=6,
+                complementary_feeding_started=True,
+                vitamin_a_doses_given=3,
+                ifa_syrup_active=True,
+                nutrition_notes="Receiving THR ragi mix + home dal/greens.",
+                created_by_user_id=u_aww.id,
+            )
+            sample_cards.append((card1, c1, True))
+
+        if len(awc_children) >= 2:
+            c2 = awc_children[1]
+            lmp2 = c2.date_of_birth - timedelta(days=280)
+            card2 = MCPCard(
+                mcp_uid="MCP-2026-0002",
+                centre_id=c2.centre_id,
+                child_id=c2.id,
+                mother_name=f"Sujata {c2.full_name.split()[-1]}",
+                mother_age=28,
+                mother_phone=c2.guardian.phone if c2.guardian else "+91-9437100202",
+                blood_group="O+",
+                mother_height_cm=152.0,
+                pre_pregnancy_weight_kg=54.0,
+                lmp_date=lmp2,
+                edd_date=calculate_edd(lmp2),
+                gravida=3,
+                parity=2,
+                miscarriages=1,
+                previous_children_count=2,
+                previous_children=[
+                    {"name": "Rohan Behera", "age_or_dob": "6 years", "gender": "male", "living_status": "living", "notes": ""},
+                    {"name": "Riya Behera", "age_or_dob": "4 years", "gender": "female", "living_status": "living", "notes": ""}
+                ],
+                pregnancy_status="delivered",
+                high_risk_notes="2hr OGTT elevated (152 mg/dL) in trimester 2; calcium medication provided for joint pain.",
+                has_low_hemoglobin=False,
+                has_bone_problem=True,
+                iron_medication_provided=False,
+                calcium_medication_provided=True,
+                breastfed_within_1hr=True,
+                exclusive_breastfeeding_months=5,
+                complementary_feeding_started=True,
+                vitamin_a_doses_given=2,
+                ifa_syrup_active=False,
+                nutrition_notes="Counselling given on frequent protein-rich complementary meals.",
+                created_by_user_id=u_aww.id,
+            )
+            sample_cards.append((card2, c2, True))
+
+        # Two early-pregnancy mother registrations (pre-birth MCP tracking)
+        lmp3 = today - timedelta(days=95)
+        card3 = MCPCard(
+            mcp_uid="MCP-2026-0003",
+            centre_id=awc_balipatna.id,
+            child_id=None,
+            mother_name="Priyanka Nayak",
+            mother_age=23,
+            mother_phone="+91-9437100303",
+            blood_group="A+",
+            mother_height_cm=156.5,
+            pre_pregnancy_weight_kg=49.5,
+            lmp_date=lmp3,
+            edd_date=calculate_edd(lmp3),
+            gravida=1,
+            parity=0,
+            miscarriages=0,
+            previous_children_count=0,
+            previous_children=[],
+            pregnancy_status="pregnant",
+            high_risk_notes="Registered in 1st trimester; routine ANC follow-up active.",
+            has_low_hemoglobin=False,
+            has_bone_problem=False,
+            iron_medication_provided=False,
+            calcium_medication_provided=False,
+            created_by_user_id=u_aww.id,
+        )
+        sample_cards.append((card3, None, False))
+
+        lmp4 = today - timedelta(days=175)
+        card4 = MCPCard(
+            mcp_uid="MCP-2026-0004",
+            centre_id=awc_niali.id,
+            child_id=None,
+            mother_name="Rashmita Rout",
+            mother_age=29,
+            mother_phone="+91-9437100404",
+            blood_group="AB+",
+            mother_height_cm=151.0,
+            pre_pregnancy_weight_kg=58.0,
+            lmp_date=lmp4,
+            edd_date=calculate_edd(lmp4),
+            gravida=3,
+            parity=1,
+            miscarriages=1,
+            previous_children_count=1,
+            previous_children=[
+                {"name": "Suhana Rout", "age_or_dob": "3 years", "gender": "female", "living_status": "living", "notes": "Normal delivery"}
+            ],
+            pregnancy_status="pregnant",
+            high_risk_notes="Low Hb + bone discomfort: Iron & Calcium medications provided; High BP + OGTT follow-up.",
+            has_low_hemoglobin=True,
+            has_bone_problem=True,
+            iron_medication_provided=True,
+            calcium_medication_provided=True,
+            created_by_user_id=u_health.id,
+        )
+        sample_cards.append((card4, None, False))
+
+        for card_obj, linked_child, is_delivered in sample_cards:
+            db.add(card_obj)
+            db.flush()
+
+            # Mother vaccines
+            for tmpl in MOTHER_VACCINE_TEMPLATE:
+                due = card_obj.lmp_date + timedelta(days=tmpl["offset_days"])
+                is_given = is_delivered or (tmpl["vaccine_code"] == "TD-1" and due <= today)
+                if tmpl["vaccine_code"] == "TD-BOOSTER" and card_obj.gravida == 1:
+                    continue
+                db.add(VaccinationRecord(
+                    mcp_card_id=card_obj.id,
+                    beneficiary_type="mother",
+                    vaccine_code=tmpl["vaccine_code"],
+                    vaccine_name=tmpl["vaccine_name"],
+                    protects_against=tmpl["protects_against"],
+                    age_milestone=tmpl["age_milestone"],
+                    is_major=tmpl["is_major"],
+                    due_date=due,
+                    given_date=due if is_given else None,
+                    status="given" if is_given else ("overdue" if due < today else "due"),
+                    recorded_by_user_id=u_health.id if is_given else None,
+                ))
+
+            # Child vaccines from birth if child is linked (BCG, OPV, Pentavalent, MR)
+            if linked_child:
+                for tmpl in CHILD_VACCINE_TEMPLATE:
+                    if tmpl["female_only"] and linked_child.gender.lower() != "female":
+                        continue
+                    due = linked_child.date_of_birth + timedelta(days=tmpl["offset_days"])
+                    given = due <= (today - timedelta(days=14)) and not (
+                        card_obj.mcp_uid == "MCP-2026-0002" and tmpl["vaccine_code"] == "MR"
+                    )
+                    status_val = "given" if given else ("overdue" if due < today else "due")
+                    db.add(VaccinationRecord(
+                        mcp_card_id=card_obj.id,
+                        beneficiary_type="child",
+                        vaccine_code=tmpl["vaccine_code"],
+                        vaccine_name=tmpl["vaccine_name"],
+                        protects_against=tmpl["protects_against"],
+                        age_milestone=tmpl["age_milestone"],
+                        is_major=tmpl["is_major"],
+                        due_date=due,
+                        given_date=due if given else None,
+                        status=status_val,
+                        recorded_by_user_id=u_aww.id if given else None,
+                    ))
+
+            # Maternal BP & Diabetes tests
+            bp_sys = 144 if card_obj.mcp_uid == "MCP-2026-0004" else 118
+            bp_dia = 92 if card_obj.mcp_uid == "MCP-2026-0004" else 76
+            glu_val = 152.0 if card_obj.mcp_uid in ("MCP-2026-0002", "MCP-2026-0004") else 112.0
+            eval_bt = evaluate_maternal_blood_test(
+                bp_systolic=bp_sys,
+                bp_diastolic=bp_dia,
+                glucose_test_type="2hr_ogtt_75g",
+                blood_glucose_mg_dl=glu_val,
+            )
+            db.add(MaternalBloodTest(
+                mcp_card_id=card_obj.id,
+                test_date=min(today, card_obj.lmp_date + timedelta(days=80)),
+                trimester=1 if not is_delivered and (today - card_obj.lmp_date).days < 98 else 2,
+                bp_systolic=bp_sys,
+                bp_diastolic=bp_dia,
+                bp_status=eval_bt.bp_status,
+                glucose_test_type="2hr_ogtt_75g",
+                blood_glucose_mg_dl=glu_val,
+                diabetes_status=eval_bt.diabetes_status,
+                notes=eval_bt.summary_note,
+                recorded_by_user_id=u_health.id,
+            ))
+        db.commit()
+
+    # Seed community donations (donor details stored privately, never revealed in summary)
+    if db.query(AnonymousDonation).count() == 0:
+        for idx_d, (amt, purpose) in enumerate([
+            (5000.0, "Maternal Iron & Calcium Medications"),
+            (8500.0, "Child Nutrition & Take-Home Rations"),
+            (3000.0, "MCP Card & Immunization Support"),
+            (12000.0, "Anganwadi Health Camp Supplies"),
+        ], start=1):
+            db.add(AnonymousDonation(
+                donor_name=f"Private Supporter {idx_d}",
+                donor_contact=f"+91-900009000{idx_d}",
+                payment_method="UPI",
+                upi_reference=f"UPIREF202600{idx_d}",
+                amount_inr=amt,
+                purpose=purpose,
+            ))
         db.commit()
 
     return {

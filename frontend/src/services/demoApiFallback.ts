@@ -1,14 +1,26 @@
 import {
+  addDaysIso,
+  CHILD_VACCINE_SCHEDULE,
+  evaluateMaternalBloodTestDemo,
+  generateVaccineRecords,
+  MOTHER_VACCINE_SCHEDULE,
+} from "@/data/vaccines";
+import {
   AlertItem,
   AnemiaScreening,
+  AnonymousDonationSummary,
   Centre,
   ChildSummary,
   DemoAccount,
   FollowUpItem,
   GrowthMeasurement,
+  MaternalBloodTest,
+  MCPCard,
   NotificationItem,
   NutritionAssessment,
+  PreviousChildInfo,
   User,
+  VaccinationRecord,
 } from "@/types";
 
 const ALL_PERMISSIONS = [
@@ -211,6 +223,17 @@ const DEMO_CENTRES: Centre[] = [
   },
 ];
 
+interface DemoDonationRecord {
+  id: number;
+  donor_name?: string;
+  donor_contact?: string;
+  payment_method?: string;
+  upi_reference?: string;
+  amount_inr: number;
+  purpose: string;
+  created_at: string;
+}
+
 interface DemoState {
   children: ChildSummary[];
   measurementsByChild: Record<number, GrowthMeasurement[]>;
@@ -219,6 +242,300 @@ interface DemoState {
   alerts: AlertItem[];
   followUps: FollowUpItem[];
   notifications: NotificationItem[];
+  mcpCards: MCPCard[];
+  donations: DemoDonationRecord[];
+}
+
+function makeInitialMCPCards(children: ChildSummary[]): MCPCard[] {
+  const c1 = children[0];
+  const c2 = children[1];
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  const buildCard = (opts: {
+    id: number;
+    uid: string;
+    centreId: number;
+    centreName: string;
+    motherName: string;
+    age: number;
+    phone: string;
+    bloodGroup: string;
+    heightCm: number;
+    weightKg: number;
+    lmpDate: string;
+    gravida: number;
+    parity: number;
+    miscarriages: number;
+    previousChildren: PreviousChildInfo[];
+    status: "pregnant" | "delivered";
+    notes: string;
+    hasLowHb: boolean;
+    hasBoneProblem: boolean;
+    child?: ChildSummary;
+    bpSys: number;
+    bpDia: number;
+    glu: number;
+    trimester: number;
+    bf1hr: boolean;
+    exBfMonths: number;
+    compFeeding: boolean;
+    vitA: number;
+    ifaSyrup: boolean;
+    nutNotes: string;
+  }): MCPCard => {
+    const edd = addDaysIso(opts.lmpDate, 280);
+    const motherVax = generateVaccineRecords(
+      opts.id,
+      opts.lmpDate,
+      MOTHER_VACCINE_SCHEDULE.filter((t) => !(t.vaccine_code === "TD-BOOSTER" && opts.gravida === 1)),
+      { markPastAsGiven: true, startId: opts.id * 1000 }
+    );
+    const childVax = opts.child
+      ? generateVaccineRecords(opts.id, opts.child.date_of_birth, CHILD_VACCINE_SCHEDULE, {
+          gender: opts.child.gender,
+          markPastAsGiven: true,
+          startId: opts.id * 1000 + 100,
+        })
+      : [];
+    if (opts.id === 2 && childVax.length > 0) {
+      const mr = childVax.find((v) => v.vaccine_code === "MR");
+      if (mr) {
+        mr.status = "overdue";
+        mr.given_date = null;
+      }
+    }
+    const btEval = evaluateMaternalBloodTestDemo(opts.bpSys, opts.bpDia, "2hr_ogtt_75g", opts.glu);
+    const bt: MaternalBloodTest = {
+      id: opts.id * 10 + 1,
+      test_date: addDaysIso(opts.lmpDate, 84) <= todayIso ? addDaysIso(opts.lmpDate, 84) : todayIso,
+      trimester: opts.trimester,
+      bp_systolic: opts.bpSys,
+      bp_diastolic: opts.bpDia,
+      bp_status: btEval.bp_status,
+      glucose_test_type: "2hr_ogtt_75g",
+      blood_glucose_mg_dl: opts.glu,
+      diabetes_status: btEval.diabetes_status,
+      notes: btEval.summary_note,
+    };
+    const childSummary = opts.child
+      ? {
+          id: opts.child.id,
+          child_uid: opts.child.child_uid,
+          full_name: opts.child.full_name,
+          date_of_birth: opts.child.date_of_birth,
+          gender: opts.child.gender,
+          age_months: opts.child.age_months,
+          dietary_preference: opts.child.dietary_preference,
+          latest_growth_status: opts.child.latest_growth_status,
+          latest_waz: opts.child.latest_waz,
+          latest_haz: opts.child.latest_haz,
+          latest_whz: opts.child.latest_whz,
+          latest_nutrition_risk: opts.child.latest_nutrition_risk,
+          latest_dietary_diversity_score: null,
+          nutrition_recommendations: [],
+        }
+      : null;
+
+    return {
+      id: opts.id,
+      mcp_uid: opts.uid,
+      centre_id: opts.centreId,
+      centre_name: opts.centreName,
+      child_id: opts.child ? opts.child.id : null,
+      mother: {
+        name: opts.motherName,
+        age: opts.age,
+        phone: opts.phone,
+        blood_group: opts.bloodGroup,
+        height_cm: opts.heightCm,
+        pre_pregnancy_weight_kg: opts.weightKg,
+        lmp_date: opts.lmpDate,
+        edd_date: edd,
+        gestational_weeks: opts.status === "pregnant" ? 18 : null,
+        gravida: opts.gravida,
+        parity: opts.parity,
+        miscarriages: opts.miscarriages,
+        previous_children_count: opts.previousChildren.length,
+        previous_children: opts.previousChildren,
+        pregnancy_status: opts.status,
+        high_risk_notes: opts.notes,
+        has_low_hemoglobin: opts.hasLowHb,
+        has_bone_problem: opts.hasBoneProblem,
+        iron_medication_provided: opts.hasLowHb,
+        calcium_medication_provided: opts.hasBoneProblem,
+      },
+      child: childSummary,
+      child_nutrition: {
+        breastfed_within_1hr: opts.bf1hr,
+        exclusive_breastfeeding_months: opts.exBfMonths,
+        complementary_feeding_started: opts.compFeeding,
+        vitamin_a_doses_given: opts.vitA,
+        ifa_syrup_active: opts.ifaSyrup,
+        nutrition_notes: opts.nutNotes,
+      },
+      latest_blood_test: bt,
+      blood_tests: [bt],
+      mother_vaccinations: motherVax,
+      child_vaccinations: childVax,
+      vaccine_summary: {
+        mother_given: motherVax.filter((v) => v.status === "given").length,
+        mother_total: motherVax.length,
+        child_given: childVax.filter((v) => v.status === "given").length,
+        child_total: childVax.length,
+        child_overdue: childVax.filter((v) => v.status === "overdue").length,
+      },
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+  };
+
+  const cards: MCPCard[] = [];
+  if (c1) {
+    c1.mcp_card_id = 1;
+    cards.push(
+      buildCard({
+        id: 1,
+        uid: "MCP-2026-0001",
+        centreId: c1.centre_id,
+        centreName: c1.centre_name,
+        motherName: "Mamata Pradhan",
+        age: 26,
+        phone: c1.guardian_phone,
+        bloodGroup: "B+",
+        heightCm: 155,
+        weightKg: 51,
+        lmpDate: addDaysIso(c1.date_of_birth, -275),
+        gravida: 2,
+        parity: 1,
+        miscarriages: 0,
+        previousChildren: [
+          { name: "Ananya Pradhan", age_or_dob: "5 years", gender: "female", living_status: "living", notes: "Healthy" },
+        ],
+        status: "delivered",
+        notes: "Low hemoglobin managed with iron medication during pregnancy.",
+        hasLowHb: true,
+        hasBoneProblem: false,
+        child: c1,
+        bpSys: 118,
+        bpDia: 76,
+        glu: 112,
+        trimester: 2,
+        bf1hr: true,
+        exBfMonths: 6,
+        compFeeding: true,
+        vitA: 3,
+        ifaSyrup: true,
+        nutNotes: "Receiving THR ragi mix + home dal/greens.",
+      })
+    );
+  }
+  if (c2) {
+    c2.mcp_card_id = 2;
+    cards.push(
+      buildCard({
+        id: 2,
+        uid: "MCP-2026-0002",
+        centreId: c2.centre_id,
+        centreName: c2.centre_name,
+        motherName: "Sujata Behera",
+        age: 28,
+        phone: c2.guardian_phone,
+        bloodGroup: "O+",
+        heightCm: 152,
+        weightKg: 54,
+        lmpDate: addDaysIso(c2.date_of_birth, -280),
+        gravida: 3,
+        parity: 2,
+        miscarriages: 1,
+        previousChildren: [
+          { name: "Rohan Behera", age_or_dob: "6 years", gender: "male", living_status: "living", notes: "" },
+          { name: "Riya Behera", age_or_dob: "4 years", gender: "female", living_status: "living", notes: "" },
+        ],
+        status: "delivered",
+        notes: "2hr OGTT elevated (152 mg/dL); calcium medication provided for bone discomfort.",
+        hasLowHb: false,
+        hasBoneProblem: true,
+        child: c2,
+        bpSys: 124,
+        bpDia: 80,
+        glu: 152,
+        trimester: 2,
+        bf1hr: true,
+        exBfMonths: 5,
+        compFeeding: true,
+        vitA: 2,
+        ifaSyrup: false,
+        nutNotes: "Counselling given on frequent protein-rich complementary meals.",
+      })
+    );
+  }
+  cards.push(
+    buildCard({
+      id: 3,
+      uid: "MCP-2026-0003",
+      centreId: 1,
+      centreName: "Balipatna AWC-01",
+      motherName: "Priyanka Nayak",
+      age: 23,
+      phone: "+91-9437100303",
+      bloodGroup: "A+",
+      heightCm: 156.5,
+      weightKg: 49.5,
+      lmpDate: addDaysIso(todayIso, -95),
+      gravida: 1,
+      parity: 0,
+      miscarriages: 0,
+      previousChildren: [],
+      status: "pregnant",
+      notes: "Registered in 1st trimester; routine ANC follow-up active.",
+      hasLowHb: false,
+      hasBoneProblem: false,
+      bpSys: 114,
+      bpDia: 74,
+      glu: 108,
+      trimester: 1,
+      bf1hr: false,
+      exBfMonths: 0,
+      compFeeding: false,
+      vitA: 0,
+      ifaSyrup: false,
+      nutNotes: "",
+    }),
+    buildCard({
+      id: 4,
+      uid: "MCP-2026-0004",
+      centreId: 2,
+      centreName: "Niali AWC-02",
+      motherName: "Rashmita Rout",
+      age: 29,
+      phone: "+91-9437100404",
+      bloodGroup: "AB+",
+      heightCm: 151,
+      weightKg: 58,
+      lmpDate: addDaysIso(todayIso, -175),
+      gravida: 3,
+      parity: 1,
+      miscarriages: 1,
+      previousChildren: [
+        { name: "Suhana Rout", age_or_dob: "3 years", gender: "female", living_status: "living", notes: "Normal delivery" },
+      ],
+      status: "pregnant",
+      notes: "Low Hb + bone discomfort: Iron & Calcium medications provided; High BP + OGTT follow-up.",
+      hasLowHb: true,
+      hasBoneProblem: true,
+      bpSys: 144,
+      bpDia: 92,
+      glu: 156,
+      trimester: 2,
+      bf1hr: false,
+      exBfMonths: 0,
+      compFeeding: false,
+      vitA: 0,
+      ifaSyrup: false,
+      nutNotes: "",
+    })
+  );
+  return cards;
 }
 
 function makeInitialState(): DemoState {
@@ -889,6 +1206,14 @@ function makeInitialState(): DemoState {
     },
   ];
 
+  const mcpCards = makeInitialMCPCards(children);
+  const donations: DemoDonationRecord[] = [
+    { id: 1, amount_inr: 5000, purpose: "Maternal Iron & Calcium Medications", created_at: "2026-11-10T10:00:00Z" },
+    { id: 2, amount_inr: 8500, purpose: "Child Nutrition & Take-Home Rations", created_at: "2026-11-12T12:30:00Z" },
+    { id: 3, amount_inr: 3000, purpose: "MCP Card & Immunization Support", created_at: "2026-11-15T09:15:00Z" },
+    { id: 4, amount_inr: 12000, purpose: "Anganwadi Health Camp Supplies", created_at: "2026-11-18T14:20:00Z" },
+  ];
+
   return {
     children,
     measurementsByChild,
@@ -897,15 +1222,26 @@ function makeInitialState(): DemoState {
     alerts,
     followUps,
     notifications,
+    mcpCards,
+    donations,
   };
 }
 
-const STORAGE_KEY = "poshanpulse_static_demo_state_v1";
+const STORAGE_KEY = "poshanpulse_static_demo_state_v2";
 
 function loadState(): DemoState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as DemoState;
+    if (raw) {
+      const parsed = JSON.parse(raw) as DemoState;
+      if (!parsed.mcpCards) {
+        parsed.mcpCards = makeInitialMCPCards(parsed.children || []);
+      }
+      if (!parsed.donations) {
+        parsed.donations = makeInitialState().donations;
+      }
+      return parsed;
+    }
   } catch {
     // ignore corrupted storage
   }
@@ -1096,9 +1432,11 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     const childId = Number(childMatch[1]);
     const child = state.children.find((c) => c.id === childId);
     if (!child) throw new Error("Child not found");
+    const linkedCard = state.mcpCards.find((m) => m.child_id === childId);
     return {
       child: {
         ...child,
+        mcp_card_id: linkedCard ? linkedCard.id : null,
         consent_recorded_by: "Ananya Behera",
         initial_notes: "Registered in POSHANPULSE Demo Mode.",
       },
@@ -1175,6 +1513,19 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     const wt = Number(body.weight_kg);
     const ht = Number(body.height_cm);
     const measDate = String(body.measurement_date || new Date().toISOString().slice(0, 10));
+    const existingMeas = (state.measurementsByChild[childId] || []).filter(
+      (m) => m.measurement_date <= measDate
+    );
+    const prevHeights = existingMeas.map((m) => m.height_cm);
+    if (child.latest_height_cm !== null && (!child.latest_measurement_date || child.latest_measurement_date <= measDate)) {
+      prevHeights.push(child.latest_height_cm);
+    }
+    const minHeight = prevHeights.length > 0 ? Math.max(...prevHeights) : null;
+    if (minHeight !== null && ht < minHeight) {
+      throw new Error(
+        `Current height (${ht} cm) must be greater than or equal to previous recorded height (${minHeight} cm). Height cannot decrease.`
+      );
+    }
     const waz = Number(((wt - (child.age_months * 0.21 + 4.2)) / 1.8).toFixed(2));
     const status = waz < -3 ? "severe_underweight" : waz < -2 ? "moderate_underweight" : "normal";
 
@@ -1431,6 +1782,20 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
         nutrition_assessments_completed: lowCount + modCount + highCount,
         pending_assessments: pendCount,
         follow_ups_due: state.followUps.filter((f) => f.status !== "completed").length,
+        mcp_cards_count: state.mcpCards.length,
+        vaccines_given_count: state.mcpCards.reduce((acc, c) => acc + c.vaccine_summary.child_given, 0),
+        vaccines_due_or_overdue_count: state.mcpCards.reduce(
+          (acc, c) => acc + (c.vaccine_summary.child_total - c.vaccine_summary.child_given),
+          0
+        ),
+        maternal_blood_flags_count: state.mcpCards.filter(
+          (c) =>
+            c.latest_blood_test &&
+            (c.latest_blood_test.bp_status === "high_bp_risk" ||
+              c.latest_blood_test.diabetes_status !== "normal")
+        ).length,
+        donations_total_amount_inr: state.donations.reduce((acc, d) => acc + d.amount_inr, 0),
+        donations_count: state.donations.length,
       },
       charts: {
         monthly_growth_activity: [
@@ -1558,6 +1923,322 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
         },
       ],
     } as T;
+  }
+
+  // MCP Card & Vaccinations endpoints
+  const recomputeVaxSummary = (card: MCPCard) => {
+    card.vaccine_summary = {
+      mother_given: card.mother_vaccinations.filter((v) => v.status === "given").length,
+      mother_total: card.mother_vaccinations.length,
+      child_given: card.child_vaccinations.filter((v) => v.status === "given").length,
+      child_total: card.child_vaccinations.length,
+      child_overdue: card.child_vaccinations.filter((v) => v.status === "overdue").length,
+    };
+  };
+
+  if (pathname === "/mcp-cards" && method === "GET") {
+    const search = (params.get("search") || "").trim().toLowerCase();
+    const childIdFilter = params.get("child_id");
+    let items = [...state.mcpCards];
+    if (childIdFilter) {
+      items = items.filter((c) => c.child_id === Number(childIdFilter));
+    }
+    if (search) {
+      items = items.filter(
+        (c) =>
+          c.mother.name.toLowerCase().includes(search) ||
+          c.mcp_uid.toLowerCase().includes(search) ||
+          (c.child && c.child.full_name.toLowerCase().includes(search))
+      );
+    }
+    return { items } as T;
+  }
+
+  const mcpMatch = pathname.match(/^\/mcp-cards\/(\d+)$/);
+  if (mcpMatch && method === "GET") {
+    const card = state.mcpCards.find((c) => c.id === Number(mcpMatch[1]));
+    if (!card) throw new Error("MCP Card not found");
+    return card as T;
+  }
+
+  if (pathname === "/mcp-cards" && method === "POST") {
+    const newId = Math.max(0, ...state.mcpCards.map((c) => c.id)) + 1;
+    const centre = DEMO_CENTRES.find((ct) => ct.id === Number(body.centre_id)) || DEMO_CENTRES[0];
+    const lmpDate = String(body.lmp_date || new Date().toISOString().slice(0, 10));
+    const eddDate = body.edd_date ? String(body.edd_date) : addDaysIso(lmpDate, 280);
+    const linkedChild = body.child_id ? state.children.find((c) => c.id === Number(body.child_id)) : undefined;
+    const gravida = Number(body.gravida || 1);
+
+    const motherVax = generateVaccineRecords(
+      newId,
+      lmpDate,
+      MOTHER_VACCINE_SCHEDULE.filter((t) => !(t.vaccine_code === "TD-BOOSTER" && gravida === 1)),
+      { markPastAsGiven: false, startId: Date.now() }
+    );
+    const childVax = linkedChild
+      ? generateVaccineRecords(newId, linkedChild.date_of_birth, CHILD_VACCINE_SCHEDULE, {
+          gender: linkedChild.gender,
+          markPastAsGiven: false,
+          startId: Date.now() + 200,
+        })
+      : [];
+
+    const prevChildren = Array.isArray(body.previous_children) ? (body.previous_children as PreviousChildInfo[]) : [];
+    const prevCount = Math.max(Number(body.previous_children_count || 0), prevChildren.length);
+    const hasLowHb = Boolean(body.has_low_hemoglobin);
+    const hasBone = Boolean(body.has_bone_problem);
+
+    const card: MCPCard = {
+      id: newId,
+      mcp_uid: `MCP-2026-${String(newId).padStart(4, "0")}`,
+      centre_id: centre.id,
+      centre_name: centre.name,
+      child_id: linkedChild ? linkedChild.id : null,
+      mother: {
+        name: String(body.mother_name || "Mother"),
+        age: Number(body.mother_age || 24),
+        phone: String(body.mother_phone || "+91-9437000000"),
+        blood_group: String(body.blood_group || "O+"),
+        height_cm: body.mother_height_cm ? Number(body.mother_height_cm) : null,
+        pre_pregnancy_weight_kg: body.pre_pregnancy_weight_kg ? Number(body.pre_pregnancy_weight_kg) : null,
+        lmp_date: lmpDate,
+        edd_date: eddDate,
+        gestational_weeks: Math.max(0, Math.min(42, Math.floor((Date.now() - new Date(lmpDate).getTime()) / (1000 * 60 * 60 * 24 * 7)))),
+        gravida,
+        parity: Math.max(Number(body.parity || 0), prevCount),
+        miscarriages: Number(body.miscarriages || 0),
+        previous_children_count: prevCount,
+        previous_children: prevChildren,
+        pregnancy_status: linkedChild ? "delivered" : ((body.pregnancy_status as "pregnant" | "delivered" | "postnatal") || "pregnant"),
+        high_risk_notes: String(body.high_risk_notes || ""),
+        has_low_hemoglobin: hasLowHb,
+        has_bone_problem: hasBone,
+        iron_medication_provided: Boolean(body.iron_medication_provided) || hasLowHb,
+        calcium_medication_provided: Boolean(body.calcium_medication_provided) || hasBone,
+      },
+      child: linkedChild
+        ? {
+            id: linkedChild.id,
+            child_uid: linkedChild.child_uid,
+            full_name: linkedChild.full_name,
+            date_of_birth: linkedChild.date_of_birth,
+            gender: linkedChild.gender,
+            age_months: linkedChild.age_months,
+            dietary_preference: linkedChild.dietary_preference,
+            latest_growth_status: linkedChild.latest_growth_status,
+            latest_waz: linkedChild.latest_waz,
+            latest_haz: linkedChild.latest_haz,
+            latest_whz: linkedChild.latest_whz,
+            latest_nutrition_risk: linkedChild.latest_nutrition_risk,
+            latest_dietary_diversity_score: null,
+            nutrition_recommendations: [],
+          }
+        : null,
+      child_nutrition: {
+        breastfed_within_1hr: Boolean(body.breastfed_within_1hr),
+        exclusive_breastfeeding_months: Number(body.exclusive_breastfeeding_months || 0),
+        complementary_feeding_started: Boolean(body.complementary_feeding_started),
+        vitamin_a_doses_given: Number(body.vitamin_a_doses_given || 0),
+        ifa_syrup_active: Boolean(body.ifa_syrup_active),
+        nutrition_notes: String(body.nutrition_notes || ""),
+      },
+      latest_blood_test: null,
+      blood_tests: [],
+      mother_vaccinations: motherVax,
+      child_vaccinations: childVax,
+      vaccine_summary: { mother_given: 0, mother_total: motherVax.length, child_given: 0, child_total: childVax.length, child_overdue: 0 },
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    if (linkedChild) linkedChild.mcp_card_id = card.id;
+    recomputeVaxSummary(card);
+    state.mcpCards.unshift(card);
+    saveState(state);
+    return card as T;
+  }
+
+  if (mcpMatch && method === "PATCH") {
+    const card = state.mcpCards.find((c) => c.id === Number(mcpMatch[1]));
+    if (!card) throw new Error("MCP Card not found");
+    if (body.mother_name !== undefined) card.mother.name = String(body.mother_name);
+    if (body.pregnancy_status !== undefined) card.mother.pregnancy_status = body.pregnancy_status as "pregnant" | "delivered" | "postnatal";
+    if (body.high_risk_notes !== undefined) card.mother.high_risk_notes = String(body.high_risk_notes);
+    if (body.miscarriages !== undefined) card.mother.miscarriages = Number(body.miscarriages);
+    if (body.previous_children_count !== undefined) card.mother.previous_children_count = Number(body.previous_children_count);
+    if (Array.isArray(body.previous_children)) card.mother.previous_children = body.previous_children as PreviousChildInfo[];
+    if (body.has_low_hemoglobin !== undefined) {
+      card.mother.has_low_hemoglobin = Boolean(body.has_low_hemoglobin);
+      if (card.mother.has_low_hemoglobin && body.iron_medication_provided === undefined) {
+        card.mother.iron_medication_provided = true;
+      }
+    }
+    if (body.has_bone_problem !== undefined) {
+      card.mother.has_bone_problem = Boolean(body.has_bone_problem);
+      if (card.mother.has_bone_problem && body.calcium_medication_provided === undefined) {
+        card.mother.calcium_medication_provided = true;
+      }
+    }
+    if (body.iron_medication_provided !== undefined) card.mother.iron_medication_provided = Boolean(body.iron_medication_provided);
+    if (body.calcium_medication_provided !== undefined) card.mother.calcium_medication_provided = Boolean(body.calcium_medication_provided);
+    if (body.breastfed_within_1hr !== undefined) card.child_nutrition.breastfed_within_1hr = Boolean(body.breastfed_within_1hr);
+    if (body.exclusive_breastfeeding_months !== undefined) card.child_nutrition.exclusive_breastfeeding_months = Number(body.exclusive_breastfeeding_months);
+    if (body.complementary_feeding_started !== undefined) card.child_nutrition.complementary_feeding_started = Boolean(body.complementary_feeding_started);
+    if (body.vitamin_a_doses_given !== undefined) card.child_nutrition.vitamin_a_doses_given = Number(body.vitamin_a_doses_given);
+    if (body.ifa_syrup_active !== undefined) card.child_nutrition.ifa_syrup_active = Boolean(body.ifa_syrup_active);
+    if (body.nutrition_notes !== undefined) card.child_nutrition.nutrition_notes = String(body.nutrition_notes);
+    if (body.child_id !== undefined && body.child_id !== null) {
+      const linked = state.children.find((c) => c.id === Number(body.child_id));
+      if (linked) {
+        card.child_id = linked.id;
+        linked.mcp_card_id = card.id;
+        card.mother.pregnancy_status = "delivered";
+        card.child = {
+          id: linked.id,
+          child_uid: linked.child_uid,
+          full_name: linked.full_name,
+          date_of_birth: linked.date_of_birth,
+          gender: linked.gender,
+          age_months: linked.age_months,
+          dietary_preference: linked.dietary_preference,
+          latest_growth_status: linked.latest_growth_status,
+          latest_waz: linked.latest_waz,
+          latest_haz: linked.latest_haz,
+          latest_whz: linked.latest_whz,
+          latest_nutrition_risk: linked.latest_nutrition_risk,
+          latest_dietary_diversity_score: null,
+          nutrition_recommendations: [],
+        };
+        if (card.child_vaccinations.length === 0) {
+          card.child_vaccinations = generateVaccineRecords(card.id, linked.date_of_birth, CHILD_VACCINE_SCHEDULE, {
+            gender: linked.gender,
+            markPastAsGiven: false,
+            startId: Date.now(),
+          });
+        }
+      }
+    }
+    recomputeVaxSummary(card);
+    card.updated_at = new Date().toISOString();
+    saveState(state);
+    return card as T;
+  }
+
+  const mcpBtMatch = pathname.match(/^\/mcp-cards\/(\d+)\/blood-tests$/);
+  if (mcpBtMatch && method === "POST") {
+    const card = state.mcpCards.find((c) => c.id === Number(mcpBtMatch[1]));
+    if (!card) throw new Error("MCP Card not found");
+    const bpSys = Number(body.bp_systolic || 118);
+    const bpDia = Number(body.bp_diastolic || 76);
+    const gluType = (body.glucose_test_type as MaternalBloodTest["glucose_test_type"]) || "2hr_ogtt_75g";
+    const gluVal = Number(body.blood_glucose_mg_dl || 110);
+    const ev = evaluateMaternalBloodTestDemo(bpSys, bpDia, gluType, gluVal);
+    const bt: MaternalBloodTest = {
+      id: Date.now(),
+      test_date: String(body.test_date || new Date().toISOString().slice(0, 10)),
+      trimester: Number(body.trimester || 1),
+      bp_systolic: bpSys,
+      bp_diastolic: bpDia,
+      bp_status: ev.bp_status,
+      glucose_test_type: gluType,
+      blood_glucose_mg_dl: gluVal,
+      diabetes_status: ev.diabetes_status,
+      notes: String(body.notes || "") || ev.summary_note,
+    };
+    card.blood_tests.unshift(bt);
+    card.latest_blood_test = bt;
+    card.updated_at = new Date().toISOString();
+    saveState(state);
+    return card as T;
+  }
+
+  const mcpVaxPatchMatch = pathname.match(/^\/mcp-cards\/(\d+)\/vaccinations\/(\d+)$/);
+  if (mcpVaxPatchMatch && method === "PATCH") {
+    const card = state.mcpCards.find((c) => c.id === Number(mcpVaxPatchMatch[1]));
+    if (!card) throw new Error("MCP Card not found");
+    const vaxId = Number(mcpVaxPatchMatch[2]);
+    const vax = [...card.mother_vaccinations, ...card.child_vaccinations].find((v) => v.id === vaxId);
+    if (!vax) throw new Error("Vaccination record not found");
+    vax.status = (body.status as VaccinationRecord["status"]) || vax.status;
+    vax.given_date = body.given_date ? String(body.given_date) : vax.status === "given" ? new Date().toISOString().slice(0, 10) : null;
+    if (body.batch_number !== undefined) vax.batch_number = String(body.batch_number);
+    if (body.notes !== undefined) vax.notes = String(body.notes);
+    recomputeVaxSummary(card);
+    card.updated_at = new Date().toISOString();
+    saveState(state);
+    return card as T;
+  }
+
+  const mcpVaxCreateMatch = pathname.match(/^\/mcp-cards\/(\d+)\/vaccinations$/);
+  if (mcpVaxCreateMatch && method === "POST") {
+    const card = state.mcpCards.find((c) => c.id === Number(mcpVaxCreateMatch[1]));
+    if (!card) throw new Error("MCP Card not found");
+    const bType = (body.beneficiary_type as "mother" | "child") || "child";
+    const statusVal = (body.status as VaccinationRecord["status"]) || "due";
+    const rec: VaccinationRecord = {
+      id: Date.now(),
+      mcp_card_id: card.id,
+      beneficiary_type: bType,
+      vaccine_code: String(body.vaccine_code || "CUSTOM").toUpperCase(),
+      vaccine_name: String(body.vaccine_name || "Custom Vaccine"),
+      protects_against: String(body.protects_against || ""),
+      age_milestone: String(body.age_milestone || "At Birth"),
+      is_major: Boolean(body.is_major),
+      due_date: body.due_date ? String(body.due_date) : null,
+      given_date: body.given_date ? String(body.given_date) : statusVal === "given" ? new Date().toISOString().slice(0, 10) : null,
+      status: statusVal,
+      batch_number: String(body.batch_number || ""),
+      notes: String(body.notes || ""),
+    };
+    if (bType === "mother") card.mother_vaccinations.push(rec);
+    else card.child_vaccinations.push(rec);
+    recomputeVaxSummary(card);
+    saveState(state);
+    return card as T;
+  }
+
+  const buildDonationSummary = (): AnonymousDonationSummary => {
+    const byMap = new Map<string, { purpose: string; count: number; amount_inr: number }>();
+    let total = 0;
+    for (const d of state.donations) {
+      total += d.amount_inr;
+      const cur = byMap.get(d.purpose) || { purpose: d.purpose, count: 0, amount_inr: 0 };
+      cur.count += 1;
+      cur.amount_inr += d.amount_inr;
+      byMap.set(d.purpose, cur);
+    }
+    return {
+      total_amount_inr: Math.round(total * 100) / 100,
+      donation_count: state.donations.length,
+      payment_method: "UPI",
+      upi_handle: "9531620677@upi",
+      privacy_notice: "Donor name, contact details, and UPI ID are collected privately and are never revealed publicly.",
+      by_purpose: Array.from(byMap.values()),
+    };
+  };
+
+  if (pathname === "/donations/summary" && method === "GET") {
+    return buildDonationSummary() as T;
+  }
+  if (pathname === "/donations" && method === "POST") {
+    const amount = Number(body.amount_inr || 0);
+    const donorName = String(body.donor_name || "").trim();
+    const donorContact = String(body.donor_contact || "").trim();
+    if (!donorName || !donorContact) {
+      throw new Error("Please enter your name and contact details (kept anonymous).");
+    }
+    if (amount <= 0) throw new Error("Donation amount must be greater than 0");
+    state.donations.push({
+      id: Date.now(),
+      donor_name: donorName,
+      donor_contact: donorContact,
+      payment_method: "UPI",
+      upi_reference: String(body.upi_reference || ""),
+      amount_inr: Math.round(amount * 100) / 100,
+      purpose: String(body.purpose || "Mother & Child Nutrition Support"),
+      created_at: new Date().toISOString(),
+    });
+    saveState(state);
+    return buildDonationSummary() as T;
   }
 
   if ((pathname === "/demo/reset" || pathname === "/analytics/reset-demo") && method === "POST") {

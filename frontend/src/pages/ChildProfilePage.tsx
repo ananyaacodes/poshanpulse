@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   Printer,
   ShieldAlert,
+  Syringe,
   TrendingDown,
   TrendingUp,
   User,
@@ -288,6 +289,20 @@ export function ChildProfilePage() {
           <Button size="sm" variant="ghost" onClick={handlePrint}>
             <Printer className="h-4 w-4 text-slate-500" />
             Print Card
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              navigate(
+                child.mcp_card_id
+                  ? `/app/mcp-card?cardId=${child.mcp_card_id}&tab=child_vaccines`
+                  : `/app/mcp-card?new=1&childId=${child.id}`
+              )
+            }
+          >
+            <Syringe className="h-4 w-4 text-[#0D9488]" />
+            {child.mcp_card_id ? "MCP Card & Vaccines" : "Create MCP Card"}
           </Button>
           <Button size="sm" variant="outline" onClick={() => navigate(`/app/growth?childId=${child.id}`)}>
             <Activity className="h-4 w-4 text-[#0D9488]" />

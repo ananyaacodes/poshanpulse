@@ -341,6 +341,8 @@ class MaternalBloodTestCreate(BaseModel):
     bp_diastolic: int = Field(..., ge=40, le=160)
     glucose_test_type: Literal["2hr_ogtt_75g", "fasting", "random"] = "2hr_ogtt_75g"
     blood_glucose_mg_dl: float = Field(..., ge=30.0, le=600.0)
+    urine_albumin: Literal["negative", "trace", "1+", "2+", "3+", "4+"] = "negative"
+    urine_sugar: Literal["negative", "trace", "1+", "2+", "3+"] = "negative"
     notes: str = Field(default="", max_length=1000)
 
 

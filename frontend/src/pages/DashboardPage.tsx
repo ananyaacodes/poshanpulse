@@ -319,7 +319,7 @@ export function DashboardPage() {
                 Mother &amp; Child Protection (MCP) Card &amp; Birth Immunizations
               </h2>
               <p className="text-xs text-slate-600">
-                Tracks early pregnancy history, BP &amp; Diabetes checkups, Iron &amp; Calcium medications, child nutrition, and core vaccines (BCG, Pentavalent, OPV, MR).
+                Tracks early pregnancy history, BP, Diabetes &amp; Urine tests, Iron &amp; Calcium medications, child nutrition, and core vaccines (BCG, Pentavalent, OPV, MR).
               </p>
             </div>
           </div>

@@ -256,7 +256,11 @@ def get_dashboard_analytics(
             "vaccines_given_count": sum(1 for v in child_vaccinations if v.status == "given"),
             "vaccines_due_or_overdue_count": sum(1 for v in child_vaccinations if v.status in ("due", "overdue")),
             "maternal_blood_flags_count": sum(
-                1 for t in maternal_tests if t.bp_status == "high_bp_risk" or t.diabetes_status != "normal"
+                1
+                for t in maternal_tests
+                if t.bp_status == "high_bp_risk"
+                or t.diabetes_status != "normal"
+                or t.urine_test_status in ("proteinuria_risk", "glycosuria_risk", "abnormal")
             ),
             "donations_total_amount_inr": round(float(donations_total), 2),
             "donations_count": int(donations_count),

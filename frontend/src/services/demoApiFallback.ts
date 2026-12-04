@@ -275,6 +275,8 @@ function makeInitialMCPCards(children: ChildSummary[]): MCPCard[] {
     bpSys: number;
     bpDia: number;
     glu: number;
+    uAlb?: MaternalBloodTest["urine_albumin"];
+    uSug?: MaternalBloodTest["urine_sugar"];
     trimester: number;
     bf1hr: boolean;
     exBfMonths: number;
@@ -304,7 +306,9 @@ function makeInitialMCPCards(children: ChildSummary[]): MCPCard[] {
         mr.given_date = null;
       }
     }
-    const btEval = evaluateMaternalBloodTestDemo(opts.bpSys, opts.bpDia, "2hr_ogtt_75g", opts.glu);
+    const uAlb = opts.uAlb || "negative";
+    const uSug = opts.uSug || "negative";
+    const btEval = evaluateMaternalBloodTestDemo(opts.bpSys, opts.bpDia, "2hr_ogtt_75g", opts.glu, uAlb, uSug);
     const bt: MaternalBloodTest = {
       id: opts.id * 10 + 1,
       test_date: addDaysIso(opts.lmpDate, 84) <= todayIso ? addDaysIso(opts.lmpDate, 84) : todayIso,
@@ -315,6 +319,9 @@ function makeInitialMCPCards(children: ChildSummary[]): MCPCard[] {
       glucose_test_type: "2hr_ogtt_75g",
       blood_glucose_mg_dl: opts.glu,
       diabetes_status: btEval.diabetes_status,
+      urine_albumin: uAlb,
+      urine_sugar: uSug,
+      urine_test_status: btEval.urine_test_status,
       notes: btEval.summary_note,
     };
     const childSummary = opts.child
@@ -459,6 +466,8 @@ function makeInitialMCPCards(children: ChildSummary[]): MCPCard[] {
         bpSys: 124,
         bpDia: 80,
         glu: 152,
+        uAlb: "negative",
+        uSug: "1+",
         trimester: 2,
         bf1hr: true,
         exBfMonths: 5,
@@ -526,6 +535,8 @@ function makeInitialMCPCards(children: ChildSummary[]): MCPCard[] {
       bpSys: 144,
       bpDia: 92,
       glu: 156,
+      uAlb: "1+",
+      uSug: "trace",
       trimester: 2,
       bf1hr: false,
       exBfMonths: 0,
@@ -1227,7 +1238,7 @@ function makeInitialState(): DemoState {
   };
 }
 
-const STORAGE_KEY = "poshanpulse_static_demo_state_v2";
+const STORAGE_KEY = "poshanpulse_static_demo_state_v3";
 
 function loadState(): DemoState {
   try {
@@ -1792,7 +1803,8 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
           (c) =>
             c.latest_blood_test &&
             (c.latest_blood_test.bp_status === "high_bp_risk" ||
-              c.latest_blood_test.diabetes_status !== "normal")
+              c.latest_blood_test.diabetes_status !== "normal" ||
+              ["proteinuria_risk", "glycosuria_risk", "abnormal"].includes(c.latest_blood_test.urine_test_status))
         ).length,
         donations_total_amount_inr: state.donations.reduce((acc, d) => acc + d.amount_inr, 0),
         donations_count: state.donations.length,
@@ -2131,7 +2143,9 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     const bpDia = Number(body.bp_diastolic || 76);
     const gluType = (body.glucose_test_type as MaternalBloodTest["glucose_test_type"]) || "2hr_ogtt_75g";
     const gluVal = Number(body.blood_glucose_mg_dl || 110);
-    const ev = evaluateMaternalBloodTestDemo(bpSys, bpDia, gluType, gluVal);
+    const uAlb = (body.urine_albumin as MaternalBloodTest["urine_albumin"]) || "negative";
+    const uSug = (body.urine_sugar as MaternalBloodTest["urine_sugar"]) || "negative";
+    const ev = evaluateMaternalBloodTestDemo(bpSys, bpDia, gluType, gluVal, uAlb, uSug);
     const bt: MaternalBloodTest = {
       id: Date.now(),
       test_date: String(body.test_date || new Date().toISOString().slice(0, 10)),
@@ -2142,6 +2156,9 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
       glucose_test_type: gluType,
       blood_glucose_mg_dl: gluVal,
       diabetes_status: ev.diabetes_status,
+      urine_albumin: uAlb,
+      urine_sugar: uSug,
+      urine_test_status: ev.urine_test_status,
       notes: String(body.notes || "") || ev.summary_note,
     };
     card.blood_tests.unshift(bt);

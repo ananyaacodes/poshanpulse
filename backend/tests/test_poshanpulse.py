@@ -302,7 +302,7 @@ def test_mcp_card_pregnancy_blood_tests_and_birth_vaccines(client: TestClient):
     assert card["mother"]["calcium_medication_provided"] is True
     assert len(card["mother_vaccinations"]) >= 2  # Td-1, Td-2
 
-    # 2. Log maternal BP & Diabetes test
+    # 2. Log maternal BP, Diabetes & Urine test
     bt_resp = client.post(
         f"/api/mcp-cards/{card_id}/blood-tests",
         headers=aww_headers,
@@ -313,12 +313,15 @@ def test_mcp_card_pregnancy_blood_tests_and_birth_vaccines(client: TestClient):
             "bp_diastolic": 92,
             "glucose_test_type": "2hr_ogtt_75g",
             "blood_glucose_mg_dl": 152.0,
+            "urine_albumin": "1+",
+            "urine_sugar": "trace",
         },
     )
     assert bt_resp.status_code == 201
     bt_data = bt_resp.json()["latest_blood_test"]
     assert bt_data["bp_status"] == "high_bp_risk"
     assert bt_data["diabetes_status"] == "gestational_diabetes_risk"
+    assert bt_data["urine_test_status"] == "proteinuria_risk"
 
     # 3. Register newborn child and link to the MCP Card -> generates only BCG, OPV, Pentavalent, MR
     child_resp = client.post(

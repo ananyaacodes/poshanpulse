@@ -272,6 +272,9 @@ export interface MaternalBloodTest {
   glucose_test_type: "2hr_ogtt_75g" | "fasting" | "random";
   blood_glucose_mg_dl: number;
   diabetes_status: "normal" | "gestational_diabetes_risk";
+  urine_albumin: "negative" | "trace" | "1+" | "2+" | "3+" | "4+";
+  urine_sugar: "negative" | "trace" | "1+" | "2+" | "3+";
+  urine_test_status: "normal" | "trace" | "proteinuria_risk" | "glycosuria_risk" | "abnormal";
   notes: string;
 }
 

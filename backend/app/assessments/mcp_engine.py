@@ -99,6 +99,7 @@ CHILD_VACCINE_TEMPLATE: list[VaccineTemplateItem] = [
 class MaternalBloodTestEvaluation:
     bp_status: str
     diabetes_status: str
+    urine_test_status: str
     summary_note: str
 
 
@@ -113,8 +114,10 @@ def evaluate_maternal_blood_test(
     bp_diastolic: int,
     glucose_test_type: str,
     blood_glucose_mg_dl: float,
+    urine_albumin: str = "negative",
+    urine_sugar: str = "negative",
 ) -> MaternalBloodTestEvaluation:
-    """Evaluate maternal Blood Pressure (BP) and Diabetes (blood glucose) screening."""
+    """Evaluate maternal Blood Pressure (BP), Diabetes (blood glucose), and Urine Test (Albumin & Sugar)."""
     if bp_systolic >= 140 or bp_diastolic >= 90:
         bp_status = "high_bp_risk"
     elif bp_systolic >= 120 or bp_diastolic >= 80:
@@ -133,6 +136,19 @@ def evaluate_maternal_blood_test(
 
     diabetes_status = "gestational_diabetes_risk" if gdm_flag else "normal"
 
+    alb_abnormal = urine_albumin in ("1+", "2+", "3+", "4+")
+    sug_abnormal = urine_sugar in ("1+", "2+", "3+")
+    if alb_abnormal and sug_abnormal:
+        urine_test_status = "abnormal"
+    elif alb_abnormal:
+        urine_test_status = "proteinuria_risk"
+    elif sug_abnormal:
+        urine_test_status = "glycosuria_risk"
+    elif urine_albumin == "trace" or urine_sugar == "trace":
+        urine_test_status = "trace"
+    else:
+        urine_test_status = "normal"
+
     notes = []
     if bp_status == "high_bp_risk":
         notes.append(f"High BP ({bp_systolic}/{bp_diastolic} mmHg >= 140/90) requires Government Doctor review")
@@ -144,11 +160,17 @@ def evaluate_maternal_blood_test(
     if gdm_flag:
         notes.append(f"Elevated blood glucose ({blood_glucose_mg_dl:.0f} mg/dL on {glucose_test_type}) requires GDM review")
 
+    if alb_abnormal:
+        notes.append(f"Urine Albumin {urine_albumin} — evaluate for preeclampsia with BP")
+    if sug_abnormal:
+        notes.append(f"Urine Sugar {urine_sugar} — evaluate for gestational diabetes")
+
     if not notes:
-        notes.append("Blood pressure and blood glucose within normal antenatal limits.")
+        notes.append("BP, blood glucose, and urine test within normal antenatal limits.")
 
     return MaternalBloodTestEvaluation(
         bp_status=bp_status,
         diabetes_status=diabetes_status,
+        urine_test_status=urine_test_status,
         summary_note="; ".join(notes),
     )

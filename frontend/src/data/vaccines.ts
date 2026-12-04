@@ -124,10 +124,13 @@ export function evaluateMaternalBloodTestDemo(
   bpSystolic: number,
   bpDiastolic: number,
   glucoseType: MaternalBloodTest["glucose_test_type"],
-  glucoseMgDl: number
+  glucoseMgDl: number,
+  urineAlbumin: MaternalBloodTest["urine_albumin"] = "negative",
+  urineSugar: MaternalBloodTest["urine_sugar"] = "negative"
 ): {
   bp_status: MaternalBloodTest["bp_status"];
   diabetes_status: MaternalBloodTest["diabetes_status"];
+  urine_test_status: MaternalBloodTest["urine_test_status"];
   summary_note: string;
 } {
   const bp_status: MaternalBloodTest["bp_status"] =
@@ -147,6 +150,20 @@ export function evaluateMaternalBloodTestDemo(
       : glucoseMgDl >= 140;
 
   const diabetes_status = gdmFlag ? "gestational_diabetes_risk" : "normal";
+
+  const albAbn = ["1+", "2+", "3+", "4+"].includes(urineAlbumin);
+  const sugAbn = ["1+", "2+", "3+"].includes(urineSugar);
+  const urine_test_status: MaternalBloodTest["urine_test_status"] =
+    albAbn && sugAbn
+      ? "abnormal"
+      : albAbn
+      ? "proteinuria_risk"
+      : sugAbn
+      ? "glycosuria_risk"
+      : urineAlbumin === "trace" || urineSugar === "trace"
+      ? "trace"
+      : "normal";
+
   const notes: string[] = [];
   if (bp_status === "high_bp_risk") {
     notes.push(`High BP (${bpSystolic}/${bpDiastolic} mmHg >= 140/90) requires Government Doctor review`);
@@ -158,8 +175,14 @@ export function evaluateMaternalBloodTestDemo(
   if (gdmFlag) {
     notes.push(`Elevated blood glucose (${glucoseMgDl} mg/dL on ${glucoseType}) — GDM review recommended`);
   }
-  if (notes.length === 0) {
-    notes.push("Blood pressure and blood glucose within normal antenatal limits.");
+  if (albAbn) {
+    notes.push(`Urine Albumin ${urineAlbumin} — evaluate for preeclampsia`);
   }
-  return { bp_status, diabetes_status, summary_note: notes.join("; ") };
+  if (sugAbn) {
+    notes.push(`Urine Sugar ${urineSugar} — evaluate for gestational diabetes`);
+  }
+  if (notes.length === 0) {
+    notes.push("BP, blood glucose, and urine test within normal antenatal limits.");
+  }
+  return { bp_status, diabetes_status, urine_test_status, summary_note: notes.join("; ") };
 }

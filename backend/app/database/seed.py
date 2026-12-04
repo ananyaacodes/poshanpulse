@@ -1083,15 +1083,19 @@ def seed_database(db: Session) -> dict[str, int]:
                         recorded_by_user_id=u_aww.id if given else None,
                     ))
 
-            # Maternal BP & Diabetes tests
+            # Maternal BP, Diabetes & Urine tests
             bp_sys = 144 if card_obj.mcp_uid == "MCP-2026-0004" else 118
             bp_dia = 92 if card_obj.mcp_uid == "MCP-2026-0004" else 76
             glu_val = 152.0 if card_obj.mcp_uid in ("MCP-2026-0002", "MCP-2026-0004") else 112.0
+            u_alb = "1+" if card_obj.mcp_uid == "MCP-2026-0004" else "negative"
+            u_sug = "1+" if card_obj.mcp_uid == "MCP-2026-0002" else "negative"
             eval_bt = evaluate_maternal_blood_test(
                 bp_systolic=bp_sys,
                 bp_diastolic=bp_dia,
                 glucose_test_type="2hr_ogtt_75g",
                 blood_glucose_mg_dl=glu_val,
+                urine_albumin=u_alb,
+                urine_sugar=u_sug,
             )
             db.add(MaternalBloodTest(
                 mcp_card_id=card_obj.id,
@@ -1103,6 +1107,9 @@ def seed_database(db: Session) -> dict[str, int]:
                 glucose_test_type="2hr_ogtt_75g",
                 blood_glucose_mg_dl=glu_val,
                 diabetes_status=eval_bt.diabetes_status,
+                urine_albumin=u_alb,
+                urine_sugar=u_sug,
+                urine_test_status=eval_bt.urine_test_status,
                 notes=eval_bt.summary_note,
                 recorded_by_user_id=u_health.id,
             ))

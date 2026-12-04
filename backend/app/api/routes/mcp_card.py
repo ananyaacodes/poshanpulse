@@ -202,6 +202,9 @@ def _serialize_mcp_card(db: Session, card: MCPCard) -> dict[str, Any]:
             "glucose_test_type": t.glucose_test_type,
             "blood_glucose_mg_dl": t.blood_glucose_mg_dl,
             "diabetes_status": t.diabetes_status,
+            "urine_albumin": t.urine_albumin,
+            "urine_sugar": t.urine_sugar,
+            "urine_test_status": t.urine_test_status,
             "notes": t.notes,
         }
 
@@ -440,6 +443,8 @@ def add_maternal_blood_test(
         bp_diastolic=payload.bp_diastolic,
         glucose_test_type=payload.glucose_test_type,
         blood_glucose_mg_dl=payload.blood_glucose_mg_dl,
+        urine_albumin=payload.urine_albumin,
+        urine_sugar=payload.urine_sugar,
     )
     test = MaternalBloodTest(
         mcp_card_id=card.id,
@@ -451,17 +456,24 @@ def add_maternal_blood_test(
         glucose_test_type=payload.glucose_test_type,
         blood_glucose_mg_dl=payload.blood_glucose_mg_dl,
         diabetes_status=eval_res.diabetes_status,
+        urine_albumin=payload.urine_albumin,
+        urine_sugar=payload.urine_sugar,
+        urine_test_status=eval_res.urine_test_status,
         notes=payload.notes.strip() or eval_res.summary_note,
         recorded_by_user_id=current_user.id,
     )
     db.add(test)
 
-    if eval_res.bp_status == "high_bp_risk" or eval_res.diabetes_status != "normal":
+    if (
+        eval_res.bp_status == "high_bp_risk"
+        or eval_res.diabetes_status != "normal"
+        or eval_res.urine_test_status in ("proteinuria_risk", "glycosuria_risk", "abnormal")
+    ):
         db.add(
             Notification(
                 user_id=current_user.id,
                 child_id=card.child_id,
-                title=f"Maternal BP / Diabetes Alert ({card.mother_name})",
+                title=f"Maternal BP / Diabetes / Urine Alert ({card.mother_name})",
                 message=eval_res.summary_note,
                 notification_type="in_app",
                 is_simulated=True,

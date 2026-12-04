@@ -30,7 +30,7 @@ import {
 import { addDaysIso } from "@/data/vaccines";
 import { useToast } from "@/context/ToastContext";
 import { apiRequest } from "@/services/api";
-import { Centre, ChildSummary, MCPCard, PreviousChildInfo, VaccinationRecord } from "@/types";
+import { Centre, ChildSummary, MaternalBloodTest, MCPCard, PreviousChildInfo, VaccinationRecord } from "@/types";
 
 type CardTab = "mother" | "blood_and_mom_vax" | "child_vaccines" | "child_nutrition";
 type VaccineFilter = "all" | "birth" | "pending" | "given";
@@ -94,13 +94,15 @@ export function MCPCardPage() {
   const [newHighRiskNotes, setNewHighRiskNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // BP & Diabetes test form state
+  // BP, Diabetes & Urine test form state
   const [btDate, setBtDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [btTrimester, setBtTrimester] = useState("1");
   const [btBpSys, setBtBpSys] = useState("118");
   const [btBpDia, setBtBpDia] = useState("76");
   const [btGluType, setBtGluType] = useState<"2hr_ogtt_75g" | "fasting" | "random">("2hr_ogtt_75g");
   const [btGlucose, setBtGlucose] = useState("115");
+  const [btUrineAlbumin, setBtUrineAlbumin] = useState<MaternalBloodTest["urine_albumin"]>("negative");
+  const [btUrineSugar, setBtUrineSugar] = useState<MaternalBloodTest["urine_sugar"]>("negative");
   const [btNotes, setBtNotes] = useState("");
 
   // Link child state
@@ -330,13 +332,15 @@ export function MCPCardPage() {
           bp_diastolic: Number(btBpDia),
           glucose_test_type: btGluType,
           blood_glucose_mg_dl: Number(btGlucose),
+          urine_albumin: btUrineAlbumin,
+          urine_sugar: btUrineSugar,
           notes: btNotes.trim(),
         }),
       });
       replaceCardInState(updated);
       setBloodTestOpen(false);
       setBtNotes("");
-      addToast("Checkup Logged", "BP & Diabetes screening recorded on MCP Card.", "success");
+      addToast("Checkup Logged", "BP, Diabetes & Urine test recorded on MCP Card.", "success");
     } catch (err) {
       addToast("Could not log test", err instanceof Error ? err.message : "Error", "error");
     } finally {
@@ -467,10 +471,11 @@ export function MCPCardPage() {
           </div>
           {selectedCard.latest_blood_test && (
             <div className="mb-4 rounded border p-3">
-              <h2 className="mb-1 font-bold uppercase text-[#0D9488]">Latest Maternal BP &amp; Diabetes Tests</h2>
+              <h2 className="mb-1 font-bold uppercase text-[#0D9488]">Latest Maternal BP, Diabetes &amp; Urine Tests</h2>
               <p>
                 <strong>Blood Pressure:</strong> {selectedCard.latest_blood_test.bp_systolic}/{selectedCard.latest_blood_test.bp_diastolic} mmHg ({selectedCard.latest_blood_test.bp_status.replace(/_/g, " ")}) |{" "}
-                <strong>Diabetes ({selectedCard.latest_blood_test.glucose_test_type}):</strong> {selectedCard.latest_blood_test.blood_glucose_mg_dl} mg/dL ({selectedCard.latest_blood_test.diabetes_status.replace(/_/g, " ")})
+                <strong>Diabetes ({selectedCard.latest_blood_test.glucose_test_type}):</strong> {selectedCard.latest_blood_test.blood_glucose_mg_dl} mg/dL ({selectedCard.latest_blood_test.diabetes_status.replace(/_/g, " ")}) |{" "}
+                <strong>Urine Test:</strong> Albumin {selectedCard.latest_blood_test.urine_albumin}, Sugar {selectedCard.latest_blood_test.urine_sugar} ({selectedCard.latest_blood_test.urine_test_status.replace(/_/g, " ")})
               </p>
             </div>
           )}
@@ -489,7 +494,7 @@ export function MCPCardPage() {
             Mother &amp; Child Protection (MCP) Card
           </h1>
           <p className="mt-0.5 text-sm text-slate-600">
-            Track pregnancy history (including miscarriages &amp; previous children), BP &amp; diabetes screening, Iron &amp; Calcium medications, child nutrition, and BCG / OPV / Pentavalent / MR vaccines.
+            Track pregnancy history (including miscarriages &amp; previous children), BP, diabetes &amp; urine tests, Iron &amp; Calcium medications, child nutrition, and BCG / OPV / Pentavalent / MR vaccines.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -726,7 +731,7 @@ export function MCPCardPage() {
               <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1">
                 {[
                   { key: "mother", label: "Mother, History & Meds", icon: HeartPulse },
-                  { key: "blood_and_mom_vax", label: "BP, Diabetes & Mom Vax", icon: Droplets },
+                  { key: "blood_and_mom_vax", label: "BP, Diabetes, Urine & Mom Vax", icon: Droplets },
                   { key: "child_vaccines", label: "Child Vaccines (4 Core)", icon: Syringe },
                   { key: "child_nutrition", label: "Child Nutrition & Growth", icon: BookHeart },
                 ].map((tab) => {
@@ -977,21 +982,21 @@ export function MCPCardPage() {
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-bold text-[#0F2942]">
-                          Mother BP &amp; Diabetes Checkups
+                          Mother BP, Diabetes &amp; Urine Tests
                         </h3>
                         <p className="text-xs text-slate-500">
-                          Tracks Blood Pressure (BP &ge; 140/90 mmHg risk) and Diabetes / Blood Glucose (2-hr OGTT &ge; 140 mg/dL risk).
+                          Tracks Blood Pressure (&ge; 140/90 mmHg), Diabetes (2-hr OGTT &ge; 140 mg/dL), and Urine Test (Albumin &amp; Sugar).
                         </p>
                       </div>
                       <Button size="sm" onClick={() => setBloodTestOpen(true)}>
                         <Plus className="h-4 w-4" />
-                        Log BP &amp; Diabetes Test
+                        Log BP, Diabetes &amp; Urine Test
                       </Button>
                     </div>
 
                     {selectedCard.blood_tests.length === 0 ? (
                       <p className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
-                        No BP &amp; Diabetes tests logged yet. Click &ldquo;Log BP &amp; Diabetes Test&rdquo; to record antenatal screening.
+                        No tests logged yet. Click &ldquo;Log BP, Diabetes &amp; Urine Test&rdquo; to record antenatal screening.
                       </p>
                     ) : (
                       <div className="space-y-2.5">
@@ -1021,6 +1026,17 @@ export function MCPCardPage() {
                                 >
                                   Diabetes: {bt.blood_glucose_mg_dl} mg/dL (
                                   {bt.diabetes_status === "gestational_diabetes_risk" ? "GDM Risk" : "Normal"})
+                                </StatusBadge>
+                                <StatusBadge
+                                  tone={
+                                    ["proteinuria_risk", "glycosuria_risk", "abnormal"].includes(bt.urine_test_status)
+                                      ? "coral"
+                                      : bt.urine_test_status === "trace"
+                                      ? "amber"
+                                      : "mint"
+                                  }
+                                >
+                                  Urine: Alb {bt.urine_albumin} / Sug {bt.urine_sugar}
                                 </StatusBadge>
                               </div>
                             </div>
@@ -1573,12 +1589,12 @@ export function MCPCardPage() {
         </form>
       </Modal>
 
-      {/* Modal: Log Maternal BP & Diabetes Test */}
+      {/* Modal: Log Maternal BP, Diabetes & Urine Test */}
       <Modal
         open={bloodTestOpen}
         onClose={() => setBloodTestOpen(false)}
-        title="Log Mother BP & Diabetes Test"
-        subtitle="Screens for antenatal hypertension (BP >= 140/90 mmHg) and gestational diabetes (2hr OGTT >= 140 mg/dL)."
+        title="Log Mother BP, Diabetes & Urine Test"
+        subtitle="Screens for antenatal hypertension (BP >= 140/90), gestational diabetes (2hr OGTT >= 140), and urine albumin/sugar."
       >
         <form onSubmit={handleAddBloodTest} className="space-y-3 text-xs">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -1651,10 +1667,39 @@ export function MCPCardPage() {
                 className="h-9 w-full rounded-lg border border-slate-200 px-3"
               />
             </div>
+            <div>
+              <label className="mb-1 block font-semibold">Urine Albumin (Protein)</label>
+              <select
+                value={btUrineAlbumin}
+                onChange={(e) => setBtUrineAlbumin(e.target.value as MaternalBloodTest["urine_albumin"])}
+                className="h-9 w-full rounded-lg border border-slate-200 px-2"
+              >
+                <option value="negative">Negative (Normal)</option>
+                <option value="trace">Trace</option>
+                <option value="1+">1+ (Mild Proteinuria)</option>
+                <option value="2+">2+ (Moderate Proteinuria)</option>
+                <option value="3+">3+ (High Proteinuria)</option>
+                <option value="4+">4+ (Severe Proteinuria)</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block font-semibold">Urine Sugar (Glucose)</label>
+              <select
+                value={btUrineSugar}
+                onChange={(e) => setBtUrineSugar(e.target.value as MaternalBloodTest["urine_sugar"])}
+                className="h-9 w-full rounded-lg border border-slate-200 px-2"
+              >
+                <option value="negative">Negative (Normal)</option>
+                <option value="trace">Trace</option>
+                <option value="1+">1+</option>
+                <option value="2+">2+</option>
+                <option value="3+">3+</option>
+              </select>
+            </div>
           </div>
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
-            Screening threshold: BP &ge; 140/90 mmHg flags Hypertension Risk; 2-hr OGTT &ge; 140 mg/dL (or Fasting &ge; 92 mg/dL) flags Gestational Diabetes Risk.
+            Screening threshold: BP &ge; 140/90 mmHg or Urine Albumin &ge; 1+ flags preeclampsia risk; 2-hr OGTT &ge; 140 mg/dL or Urine Sugar &ge; 1+ flags diabetes risk.
           </div>
           <div>
             <label className="mb-1 block font-semibold">Clinical Notes</label>
@@ -1670,7 +1715,7 @@ export function MCPCardPage() {
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={submitting}>
-              Save BP &amp; Diabetes Test
+              Save Checkup Test
             </Button>
           </div>
         </form>

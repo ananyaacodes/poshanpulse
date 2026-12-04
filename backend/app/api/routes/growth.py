@@ -39,6 +39,13 @@ def record_growth_measurement(
             detail="Measurement date cannot be in the future.",
         )
 
+    previous_meas = (
+        db.query(GrowthMeasurement)
+        .filter(GrowthMeasurement.child_id == child.id)
+        .order_by(GrowthMeasurement.measurement_date.desc(), GrowthMeasurement.id.desc())
+        .first()
+    )
+
     calc = evaluate_growth_measurement(
         dob=child.date_of_birth,
         measurement_date=payload.measurement_date,
@@ -118,6 +125,36 @@ def record_growth_measurement(
         )
 
     db.commit()
+
+    if previous_meas is not None:
+        height_diff = round(float(meas.height_cm) - float(previous_meas.height_cm), 2)
+        trend = "increased" if height_diff > 0 else ("no_change" if height_diff == 0 else "decreased")
+        height_comparison = {
+            "has_previous": True,
+            "previous_height_cm": previous_meas.height_cm,
+            "previous_date": previous_meas.measurement_date.isoformat(),
+            "new_height_cm": meas.height_cm,
+            "current_date": meas.measurement_date.isoformat(),
+            "height_growth_cm": height_diff,
+            "trend": trend,
+            "message": (
+                f"Height increased by +{height_diff} cm"
+                if height_diff > 0
+                else ("No change in height" if height_diff == 0 else f"Height lower by {height_diff} cm — please verify")
+            ),
+        }
+    else:
+        height_comparison = {
+            "has_previous": False,
+            "previous_height_cm": None,
+            "previous_date": None,
+            "new_height_cm": meas.height_cm,
+            "current_date": meas.measurement_date.isoformat(),
+            "height_growth_cm": None,
+            "trend": "first_measurement",
+            "message": "No previous record available",
+        }
+
     return {
         "measurement": {
             "id": meas.id,
@@ -147,6 +184,7 @@ def record_growth_measurement(
             "recommended_action": ga.recommended_action,
             "disclaimer": ga.disclaimer,
         },
+        "height_comparison": height_comparison,
     }
 
 

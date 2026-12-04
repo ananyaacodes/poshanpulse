@@ -15,6 +15,7 @@ build/
 # Database files
 backend/poshanpulse.db
 backend/test_poshanpulse.db
+backend/uploads/
 *.db
 *.sqlite
 *.sqlite3

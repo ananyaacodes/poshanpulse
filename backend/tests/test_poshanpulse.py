@@ -261,3 +261,148 @@ def test_community_insights_privacy(client: TestClient):
     assert "Aarav Behera" not in text_body
     assert "PP-2026-" not in text_body
     assert len(resp.json()["centre_coverage"]) == 4
+
+
+def test_digital_mcp_card_and_secure_upload(client: TestClient):
+    aww_headers = _login(client, "ananya.aww@poshanpulse.in", "Worker@Pulse2026")
+
+    # 1. Fetch seeded Digital MCP Card for child 1 (Balipatna AWC)
+    get_resp = client.get("/api/mcp/children/1", headers=aww_headers)
+    assert get_resp.status_code == 200
+    mcp = get_resp.json()
+    assert mcp["child_id"] == 1
+    assert mcp["mcp_card_number"].startswith("MCP-")
+    assert len(mcp["vaccinations"]) >= 5
+
+    # 2. Manual entry update of maternal & birth details
+    upd_resp = client.put(
+        "/api/mcp/children/1",
+        headers=aww_headers,
+        json={
+            "mcp_card_number": mcp["mcp_card_number"],
+            "mother_name": "Smt. Sunita Behera",
+            "mother_age_years": 26,
+            "mother_blood_group": "B+",
+            "mother_phone": "+91-9437100199",
+            "antenatal_visits_count": 4,
+            "tt_immunization_status": "TT-1 & TT-2 Completed",
+            "maternal_hb_g_dl": 11.4,
+            "ifa_tablets_received": 100,
+            "maternal_risk_notes": "Routine ANC completed",
+            "birth_weight_kg": 2.9,
+            "birth_length_cm": 49.0,
+            "gestational_age_weeks": 39,
+            "delivery_type": "normal",
+            "place_of_birth": "Balipatna CHC",
+            "cry_at_birth": "immediate",
+            "early_breastfeeding_initiated": True,
+            "counselling_notes": "IYCF and hygiene counselled.",
+        },
+    )
+    assert upd_resp.status_code == 200
+    assert upd_resp.json()["mother_name"] == "Smt. Sunita Behera"
+    assert upd_resp.json()["birth_weight_kg"] == 2.9
+
+    # 3. Add vaccination & checkup
+    v_resp = client.post(
+        "/api/mcp/children/1/vaccinations",
+        headers=aww_headers,
+        json={
+            "vaccine_name": "Vitamin A Dose-1",
+            "dose_label": "9 Months",
+            "status": "completed",
+            "administered_date": date.today().isoformat(),
+        },
+    )
+    assert v_resp.status_code == 201
+    assert any(v["vaccine_name"] == "Vitamin A Dose-1" for v in v_resp.json()["vaccinations"])
+
+    c_resp = client.post(
+        "/api/mcp/children/1/checkups",
+        headers=aww_headers,
+        json={
+            "checkup_date": date.today().isoformat(),
+            "visit_type": "routine_awc",
+            "temperature_c": 36.6,
+            "findings": "Normal activity and appetite.",
+            "counselling_given": "Continue home-cooked diverse diet.",
+            "vitamin_a_given": True,
+            "deworming_given": False,
+        },
+    )
+    assert c_resp.status_code == 201
+    assert any(c["findings"] == "Normal activity and appetite." for c in c_resp.json()["checkups"])
+
+    # 4. Reject disguised / invalid file upload
+    bad_upload = client.post(
+        "/api/mcp/children/1/documents",
+        headers=aww_headers,
+        files={"file": ("malware.png", b"not-a-real-png-header", "image/png")},
+        data={"caption": "Invalid test"},
+    )
+    assert bad_upload.status_code == 400
+
+    # 5. Valid PNG upload (minimal valid 1x1 PNG bytes) & secure authenticated retrieval
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc```\x00\x00"
+        b"\x00\x04\x00\x01\xf6\x178U\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    good_upload = client.post(
+        "/api/mcp/children/1/documents",
+        headers=aww_headers,
+        files={"file": ("mcp_front.png", png_bytes, "image/png")},
+        data={"caption": "Front page"},
+    )
+    assert good_upload.status_code == 201
+    docs = good_upload.json()["documents"]
+    assert len(docs) == 1
+    file_url = docs[0]["file_url"]
+
+    # Unauthenticated request must be blocked (401)
+    unauth_resp = client.get(file_url)
+    assert unauth_resp.status_code == 401
+
+    # Authenticated request succeeds
+    auth_img_resp = client.get(file_url, headers=aww_headers)
+    assert auth_img_resp.status_code == 200
+    assert auth_img_resp.content.startswith(b"\x89PNG")
+
+    # Clean up uploaded test file
+    del_resp = client.delete(f"/api/mcp/children/1/documents/{docs[0]['id']}", headers=aww_headers)
+    assert del_resp.status_code == 200
+    assert len(del_resp.json()["documents"]) == 0
+
+
+def test_smart_local_nutrition_recommendations(client: TestClient):
+    admin_headers = _login(client, "admin@poshanpulse.in", "Admin@Pulse2026")
+
+    # Fetch two different children to confirm profile-driven personalization
+    children = client.get("/api/children?page=1&page_size=50", headers=admin_headers).json()["items"]
+    veg_child = next((c for c in children if c["dietary_preference"] == "vegetarian"), children[0])
+    infant_child = next((c for c in children if c["age_months"] < 6), None)
+
+    r_en = client.get(f"/api/nutrition/children/{veg_child['id']}/recommendations?lang=en", headers=admin_headers)
+    assert r_en.status_code == 200
+    data = r_en.json()
+    assert data["child_profile"]["child_id"] == veg_child["id"]
+    assert len(data["daily_meal_plan"]) == 5
+    assert len(data["weekly_meal_plan"]) == 7
+    # Vegetarian child must not receive eggs in food_recommendations
+    assert all(f["key"] != "eggs" for f in data["food_recommendations"])
+    assert any("Ragi" in f["name"] for f in data["food_recommendations"])
+
+    # Hindi & Odia translations
+    r_hi = client.get(f"/api/nutrition/children/{veg_child['id']}/recommendations?lang=hi", headers=admin_headers)
+    assert r_hi.status_code == 200
+    assert any("रागी" in f["name"] for f in r_hi.json()["food_recommendations"])
+
+    r_or = client.get(f"/api/nutrition/children/{veg_child['id']}/recommendations?lang=or", headers=admin_headers)
+    assert r_or.status_code == 200
+    assert any("ମାଣ୍ଡିଆ" in f["name"] for f in r_or.json()["food_recommendations"])
+
+    # Infant safety (< 6 months -> exclusive breastfeeding only)
+    if infant_child:
+        r_inf = client.get(f"/api/nutrition/children/{infant_child['id']}/recommendations?lang=en", headers=admin_headers)
+        assert r_inf.status_code == 200
+        assert "breastmilk" in r_inf.json()["daily_meal_plan"][0]["items"].lower()

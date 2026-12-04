@@ -377,6 +377,7 @@ def create_mcp_card(
         details={"mcp_uid": card.mcp_uid, "mother_name": card.mother_name},
     )
     db.commit()
+    db.expire(card)
     return _serialize_mcp_card(db, _ensure_mcp_access(db, card.id, current_user))
 
 
@@ -425,6 +426,7 @@ def update_mcp_card(
         details={"updated_fields": list(updates.keys())},
     )
     db.commit()
+    db.expire(card)
     return _serialize_mcp_card(db, _ensure_mcp_access(db, card.id, current_user))
 
 
@@ -494,6 +496,7 @@ def add_maternal_blood_test(
         },
     )
     db.commit()
+    db.expire(card)
     return _serialize_mcp_card(db, _ensure_mcp_access(db, card.id, current_user))
 
 
@@ -532,6 +535,7 @@ def update_vaccination(
         details={"vaccine": vax.vaccine_name, "status": vax.status},
     )
     db.commit()
+    db.expire(card)
     return _serialize_mcp_card(db, _ensure_mcp_access(db, card.id, current_user))
 
 
@@ -562,6 +566,7 @@ def add_custom_vaccination(
     )
     db.add(vax)
     db.commit()
+    db.expire(card)
     return _serialize_mcp_card(db, _ensure_mcp_access(db, card.id, current_user))
 
 

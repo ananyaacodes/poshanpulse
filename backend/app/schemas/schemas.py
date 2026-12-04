@@ -306,6 +306,7 @@ class MCPCardCreate(BaseModel):
 
 
 class MotherMCPCardUpdate(BaseModel):
+    child_id: int | None = None
     mother_name: str | None = Field(default=None, min_length=2, max_length=150)
     mother_age: int | None = Field(default=None, ge=15, le=55)
     mother_phone: str | None = None

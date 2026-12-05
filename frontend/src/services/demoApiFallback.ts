@@ -8,7 +8,6 @@ import {
 import {
   AlertItem,
   AnemiaScreening,
-  AnonymousDonationSummary,
   Centre,
   ChildSummary,
   DemoAccount,
@@ -224,17 +223,6 @@ const DEMO_CENTRES: Centre[] = [
   },
 ];
 
-interface DemoDonationRecord {
-  id: number;
-  donor_name?: string;
-  donor_contact?: string;
-  payment_method?: string;
-  upi_reference?: string;
-  amount_inr: number;
-  purpose: string;
-  created_at: string;
-}
-
 interface DemoState {
   children: ChildSummary[];
   measurementsByChild: Record<number, GrowthMeasurement[]>;
@@ -244,7 +232,6 @@ interface DemoState {
   followUps: FollowUpItem[];
   notifications: NotificationItem[];
   mcpCards: MCPCard[];
-  donations: DemoDonationRecord[];
 }
 
 function makeInitialMCPCards(children: ChildSummary[]): MCPCard[] {
@@ -1219,12 +1206,6 @@ function makeInitialState(): DemoState {
   ];
 
   const mcpCards = makeInitialMCPCards(children);
-  const donations: DemoDonationRecord[] = [
-    { id: 1, amount_inr: 5000, purpose: "Maternal Iron & Calcium Medications", created_at: "2026-11-10T10:00:00Z" },
-    { id: 2, amount_inr: 8500, purpose: "Child Nutrition & Take-Home Rations", created_at: "2026-11-12T12:30:00Z" },
-    { id: 3, amount_inr: 3000, purpose: "MCP Card & Immunization Support", created_at: "2026-11-15T09:15:00Z" },
-    { id: 4, amount_inr: 12000, purpose: "Anganwadi Health Camp Supplies", created_at: "2026-11-18T14:20:00Z" },
-  ];
 
   return {
     children,
@@ -1235,7 +1216,6 @@ function makeInitialState(): DemoState {
     followUps,
     notifications,
     mcpCards,
-    donations,
   };
 }
 
@@ -1248,9 +1228,6 @@ function loadState(): DemoState {
       const parsed = JSON.parse(raw) as DemoState;
       if (!parsed.mcpCards) {
         parsed.mcpCards = makeInitialMCPCards(parsed.children || []);
-      }
-      if (!parsed.donations) {
-        parsed.donations = makeInitialState().donations;
       }
       return parsed;
     }
@@ -2008,8 +1985,6 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
               c.latest_blood_test.diabetes_status !== "normal" ||
               ["proteinuria_risk", "glycosuria_risk", "abnormal"].includes(c.latest_blood_test.urine_test_status))
         ).length,
-        donations_total_amount_inr: state.donations.reduce((acc, d) => acc + d.amount_inr, 0),
-        donations_count: state.donations.length,
       },
       charts: {
         monthly_growth_activity: [
@@ -2413,51 +2388,6 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     recomputeVaxSummary(card);
     saveState(state);
     return card as T;
-  }
-
-  const buildDonationSummary = (): AnonymousDonationSummary => {
-    const byMap = new Map<string, { purpose: string; count: number; amount_inr: number }>();
-    let total = 0;
-    for (const d of state.donations) {
-      total += d.amount_inr;
-      const cur = byMap.get(d.purpose) || { purpose: d.purpose, count: 0, amount_inr: 0 };
-      cur.count += 1;
-      cur.amount_inr += d.amount_inr;
-      byMap.set(d.purpose, cur);
-    }
-    return {
-      total_amount_inr: Math.round(total * 100) / 100,
-      donation_count: state.donations.length,
-      payment_method: "UPI",
-      upi_handle: "9531620677@upi",
-      privacy_notice: "Donor name, contact details, and UPI ID are collected privately and are never revealed publicly.",
-      by_purpose: Array.from(byMap.values()),
-    };
-  };
-
-  if (pathname === "/donations/summary" && method === "GET") {
-    return buildDonationSummary() as T;
-  }
-  if (pathname === "/donations" && method === "POST") {
-    const amount = Number(body.amount_inr || 0);
-    const donorName = String(body.donor_name || "").trim();
-    const donorContact = String(body.donor_contact || "").trim();
-    if (!donorName || !donorContact) {
-      throw new Error("Please enter your name and contact details (kept anonymous).");
-    }
-    if (amount <= 0) throw new Error("Donation amount must be greater than 0");
-    state.donations.push({
-      id: Date.now(),
-      donor_name: donorName,
-      donor_contact: donorContact,
-      payment_method: "UPI",
-      upi_reference: String(body.upi_reference || ""),
-      amount_inr: Math.round(amount * 100) / 100,
-      purpose: String(body.purpose || "Mother & Child Nutrition Support"),
-      created_at: new Date().toISOString(),
-    });
-    saveState(state);
-    return buildDonationSummary() as T;
   }
 
   if ((pathname === "/demo/reset" || pathname === "/analytics/reset-demo") && method === "POST") {

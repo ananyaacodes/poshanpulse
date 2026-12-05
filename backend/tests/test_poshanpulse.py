@@ -368,29 +368,7 @@ def test_mcp_card_pregnancy_blood_tests_and_birth_vaccines(client: TestClient):
     assert vax_resp.status_code == 200
     assert vax_resp.json()["vaccine_summary"]["child_given"] >= 1
 
-    # 5. Donations collect private name/contact + UPI but reveal only totals and count
-    don_before = client.get("/api/donations/summary", headers=aww_headers).json()
-    don_post = client.post(
-        "/api/donations",
-        headers=aww_headers,
-        json={
-            "donor_name": "Secret Supporter",
-            "donor_contact": "+91-9988776655",
-            "payment_method": "UPI",
-            "upi_reference": "secret@okaxis",
-            "amount_inr": 1500,
-            "purpose": "Maternal Iron & Calcium Medications",
-        },
-    )
-    assert don_post.status_code == 201
-    don_after = don_post.json()
-    assert don_after["donation_count"] == don_before["donation_count"] + 1
-    assert don_after["total_amount_inr"] == don_before["total_amount_inr"] + 1500
-    assert "Secret Supporter" not in don_post.text
-    assert "+91-9988776655" not in don_post.text
-    assert "secret@okaxis" not in don_post.text
-
-    # 6. Child height cannot decrease across measurements
+    # 5. Child height cannot decrease across measurements
     m1 = client.post(
         "/api/growth/measurements",
         headers=aww_headers,

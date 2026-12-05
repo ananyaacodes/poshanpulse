@@ -440,20 +440,6 @@ class MaternalBloodTest(Base):
     recorded_by: Mapped["User | None"] = relationship("User")
 
 
-class AnonymousDonation(Base):
-    """Stores donor details privately for audit while never exposing donor identity publicly."""
-    __tablename__ = "anonymous_donations"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    donor_name: Mapped[str] = mapped_column(String(140), nullable=False, default="")
-    donor_contact: Mapped[str] = mapped_column(String(80), nullable=False, default="")
-    payment_method: Mapped[str] = mapped_column(String(30), nullable=False, default="UPI")
-    upi_reference: Mapped[str] = mapped_column(String(100), nullable=False, default="")
-    amount_inr: Mapped[float] = mapped_column(Float, nullable=False)
-    purpose: Mapped[str] = mapped_column(String(120), nullable=False, default="Mother & Child Nutrition Support")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
-
-
 class VaccinationRecord(Base):
     __tablename__ = "vaccination_records"
 

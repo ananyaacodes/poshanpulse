@@ -4,7 +4,6 @@ from datetime import date, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import ensure_child_access, get_current_user, require_roles
@@ -16,7 +15,6 @@ from app.assessments.mcp_engine import (
 )
 from app.database.session import get_db
 from app.models.models import (
-    AnonymousDonation,
     Centre,
     Child,
     GrowthAssessment,
@@ -28,7 +26,6 @@ from app.models.models import (
     VaccinationRecord,
 )
 from app.schemas.schemas import (
-    AnonymousDonationCreate,
     MaternalBloodTestCreate,
     MCPCardCreate,
     MotherMCPCardUpdate,
@@ -37,7 +34,7 @@ from app.schemas.schemas import (
 )
 from app.services.alert_service import log_activity
 
-router = APIRouter(prefix="/api", tags=["MCP Card, Immunizations & Donations"])
+router = APIRouter(prefix="/api", tags=["MCP Card & Immunizations"])
 
 
 def _next_mcp_uid(db: Session) -> str:
@@ -568,53 +565,3 @@ def add_custom_vaccination(
     db.commit()
     db.expire(card)
     return _serialize_mcp_card(db, _ensure_mcp_access(db, card.id, current_user))
-
-
-@router.get("/donations/summary")
-def get_anonymous_donations_summary(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    """Returns aggregate donation totals and count without exposing any donor identities."""
-    total_amount = db.query(func.coalesce(func.sum(AnonymousDonation.amount_inr), 0.0)).scalar() or 0.0
-    count = db.query(func.count(AnonymousDonation.id)).scalar() or 0
-    rows = (
-        db.query(
-            AnonymousDonation.purpose,
-            func.count(AnonymousDonation.id),
-            func.coalesce(func.sum(AnonymousDonation.amount_inr), 0.0),
-        )
-        .group_by(AnonymousDonation.purpose)
-        .all()
-    )
-    return {
-        "total_amount_inr": round(float(total_amount), 2),
-        "donation_count": int(count),
-        "payment_method": "UPI",
-        "upi_handle": "9531620677@upi",
-        "privacy_notice": "Donor name, contact details, and UPI ID are collected privately and are never revealed publicly.",
-        "by_purpose": [
-            {"purpose": purpose, "count": int(cnt), "amount_inr": round(float(amt), 2)}
-            for purpose, cnt, amt in rows
-        ],
-    }
-
-
-@router.post("/donations", status_code=status.HTTP_201_CREATED)
-def record_anonymous_donation(
-    payload: AnonymousDonationCreate,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    """Stores donor name, contact, and UPI reference privately while returning only anonymous aggregate totals."""
-    donation = AnonymousDonation(
-        donor_name=payload.donor_name.strip(),
-        donor_contact=payload.donor_contact.strip(),
-        payment_method=payload.payment_method,
-        upi_reference=payload.upi_reference.strip(),
-        amount_inr=round(float(payload.amount_inr), 2),
-        purpose=payload.purpose.strip(),
-    )
-    db.add(donation)
-    db.commit()
-    return get_anonymous_donations_summary(current_user=current_user, db=db)

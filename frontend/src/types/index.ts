@@ -278,19 +278,6 @@ export interface MaternalBloodTest {
   notes: string;
 }
 
-export interface AnonymousDonationSummary {
-  total_amount_inr: number;
-  donation_count: number;
-  payment_method?: string;
-  upi_handle?: string;
-  privacy_notice: string;
-  by_purpose: Array<{
-    purpose: string;
-    count: number;
-    amount_inr: number;
-  }>;
-}
-
 export interface VaccinationRecord {
   id: number;
   mcp_card_id: number;

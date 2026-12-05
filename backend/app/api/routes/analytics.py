@@ -4,7 +4,6 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, require_roles, scope_children_query
@@ -14,7 +13,6 @@ from app.models.models import (
     ActivityLog,
     Alert,
     AnemiaScreening,
-    AnonymousDonation,
     Centre,
     Child,
     FollowUp,
@@ -240,8 +238,6 @@ def get_dashboard_analytics(
         .filter(MaternalBloodTest.mcp_card_id.in_(mcp_card_ids) if mcp_card_ids else False)
         .all()
     )
-    donations_total = db.query(func.coalesce(func.sum(AnonymousDonation.amount_inr), 0.0)).scalar() or 0.0
-    donations_count = db.query(func.count(AnonymousDonation.id)).scalar() or 0
 
     return {
         "kpis": {
@@ -262,8 +258,6 @@ def get_dashboard_analytics(
                 or t.diabetes_status != "normal"
                 or t.urine_test_status in ("proteinuria_risk", "glycosuria_risk", "abnormal")
             ),
-            "donations_total_amount_inr": round(float(donations_total), 2),
-            "donations_count": int(donations_count),
         },
         "charts": {
             "monthly_growth_activity": list(monthly_counts.values()),

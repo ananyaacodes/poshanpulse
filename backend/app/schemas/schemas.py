@@ -346,15 +346,6 @@ class MaternalBloodTestCreate(BaseModel):
     notes: str = Field(default="", max_length=1000)
 
 
-class AnonymousDonationCreate(BaseModel):
-    donor_name: str = Field(..., min_length=2, max_length=140)
-    donor_contact: str = Field(..., min_length=5, max_length=80)
-    payment_method: Literal["UPI"] = "UPI"
-    upi_reference: str = Field(default="", max_length=100)
-    amount_inr: float = Field(..., gt=0, le=10000000)
-    purpose: str = Field(default="Mother & Child Nutrition Support", min_length=2, max_length=120)
-
-
 class VaccinationUpdate(BaseModel):
     status: Literal["due", "given", "overdue", "missed"]
     given_date: date | None = None

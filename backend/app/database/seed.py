@@ -18,7 +18,6 @@ from app.models.models import (
     ActivityLog,
     Alert,
     AnemiaScreening,
-    AnonymousDonation,
     Centre,
     Child,
     FollowUp,
@@ -1115,24 +1114,6 @@ def seed_database(db: Session) -> dict[str, int]:
                 urine_test_status=eval_bt.urine_test_status,
                 notes=eval_bt.summary_note,
                 recorded_by_user_id=u_health.id,
-            ))
-        db.commit()
-
-    # Seed community donations (donor details stored privately, never revealed in summary)
-    if db.query(AnonymousDonation).count() == 0:
-        for idx_d, (amt, purpose) in enumerate([
-            (5000.0, "Maternal Iron & Calcium Medications"),
-            (8500.0, "Child Nutrition & Take-Home Rations"),
-            (3000.0, "MCP Card & Immunization Support"),
-            (12000.0, "Anganwadi Health Camp Supplies"),
-        ], start=1):
-            db.add(AnonymousDonation(
-                donor_name=f"Private Supporter {idx_d}",
-                donor_contact=f"+91-900009000{idx_d}",
-                payment_method="UPI",
-                upi_reference=f"UPIREF202600{idx_d}",
-                amount_inr=amt,
-                purpose=purpose,
             ))
         db.commit()
 
